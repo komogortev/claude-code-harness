@@ -50,13 +50,21 @@ step · check · result (ok / FAIL / CHECK BROKEN) · evidence (a file path, a l
 ## Phase 3: Report
 One screen: what was built and where each file lives, what was skipped or failed and why, what I still have to do myself
 (secrets, connector grants, PINs), and the restore path for anything that was replaced (the backup folder).`
-function assemble(ids, all) {
+function assemble(ids, all, opts) {
   const map = Object.fromEntries(all.map(s => [s.id, s]))
   const parts = [HEADER, '', 'Sections I picked, in build order: ' + ids.map(id => map[id].intent).join(' · ') + '.', '', PHASE0, '', '## Phase 1: Apply (approved rows only)']
   ids.forEach((id, i) => {
     const s = map[id]
     parts.push('', `### Step ${i + 1}: ${s.intent}`, `Goal: ${s.purpose}`, `Files: ${s.files.join('; ')}`, '')
     s.step.forEach((t, j) => parts.push(`${j + 1}. ${t}`))
+    if (s.options) {
+      const chosen = s.options.filter(o => ((opts && opts[id]) || []).includes(o.id))
+      if (!chosen.length) parts.push('', 'No option picked here yet: show me the list (' + s.options.map(o => o.label).join(', ') + ') and ask which I have real items for.')
+      chosen.forEach(o => {
+        parts.push('', `#### ${o.label}`, 'Holds: ' + o.holds.join('; ') + '.', 'Boundary: ' + o.boundary.join('; ') + '.', '')
+        o.step.forEach((t, j) => parts.push(`${j + 1}. ${t}`))
+      })
+    }
   })
   parts.push('', PHASE23)
   return parts.join('\n')
@@ -75,11 +83,15 @@ if (process.argv.includes('--selftest')) {
     ['gmail', 'intake', 'orientation', 'foundation'].every(x => closure(['gmail-routing'], sections).includes(x)))
   t('closure([]) = required only', closure([], sections).join() === 'foundation')
   t('dependents(intake) includes gmail-routing', dependents('intake', sections).includes('gmail-routing'))
+  const cat = sections.find(s => s.options)
+  t('options: unique ids, each has steps', !!cat && new Set(cat.options.map(o => o.id)).size === cat.options.length && cat.options.every(o => o.step.length))
+  t('assemble with an option emits its block', assemble([cat.id], sections, { [cat.id]: [cat.options[1].id] }).includes('#### ' + cat.options[1].label))
+  t('assemble without options asks', assemble([cat.id], sections, {}).includes('No option picked here yet') && !assemble([cat.id], sections, {}).includes('#### '))
   // must-fail control: a broken order is detected
   const bad = [{ id: 'b', needs: ['a'] }, { id: 'a' }]
   const p2 = { b: 0, a: 1 }
   t('control: reversed order detected', !bad.every(s => (s.needs || []).every(n => p2[n] < p2[s.id])))
-  console.log(fail ? `${fail} FAILED` : 'selftest 8/8 ok'); process.exit(fail ? 1 : 0)
+  console.log(fail ? `${fail} FAILED` : 'selftest 11/11 ok'); process.exit(fail ? 1 : 0)
 }
 
 // ---------- markdown: full snapshot ----------
@@ -94,9 +106,10 @@ for (const [g, gname] of groups) {
   for (const s of sections.filter(x => x.group === g)) {
     md.push(`### ${s.intent}`, '', `\`${s.id}\` · ${s.level}${s.needs ? ' · needs: ' + s.needs.join(', ') : ''}`, '', s.purpose, '', '**Files**')
     s.files.forEach(f => md.push(`- ${f}`)); md.push('', '**How it works**'); s.how.forEach(h => md.push(`- ${h}`)); md.push('')
+    if (s.options) { md.push('**Options**'); s.options.forEach(o => md.push(`- **${o.label}**: holds ${o.holds.join('; ')}. Boundary: ${o.boundary.join('; ')}.`)); md.push('') }
   }
 }
-md.push('---', '', '## Full setup prompt (every section)', '', '```text', assemble(sections.map(s => s.id), sections), '```', '')
+md.push('---', '', '## Full setup prompt (every section)', '', '```text', assemble(sections.map(s => s.id), sections, Object.fromEntries(sections.filter(s => s.options).map(s => [s.id, s.options.map(o => o.id)]))), '```', '')
 fs.writeFileSync(path.join(OUT, 'full-snapshot.md'), md.join('\n'))
 
 // ---------- html: selector ----------

@@ -410,7 +410,7 @@ Access in layers, each with a check that can fail: the machine, the repo, the fi
 
 `silo-catalog` · useful · needs: silo-build
 
-Suggested silos, what goes in each, and where one ends and the next begins.
+Tick the silos you want. Each comes with what it holds, its boundaries, and its own build steps.
 
 **Files**
 - one folder per silo, created when its first item arrives
@@ -423,6 +423,15 @@ Suggested silos, what goes in each, and where one ends and the next begins.
 - **Digital**: accounts, renewals, recovery contacts, 2FA devices · renew only what an active project needs.
 - **Family / kids**: school, activities, forms with deadlines · mail about a child is never noise.
 - Boundary rule: each kind of data has one silo that owns it. Others hold its id, never a copy.
+
+**Options**
+- **Household**: holds registry of institutions and services you deal with (kind, sender domains, never-noise flag); yearly cycles: seasonal and annual obligations with a lead window; home and vehicle inventory: model, purchase date, warranty end; a commitments report: past due, today, next 48 h. Boundary: amounts and payments live in Finances; the registry holds ids only; a cycle raises an INBOX line, never a calendar event on its own.
+- **Finances**: holds raw statements and exports (ignored, re-downloadable); one de-identified transaction ledger built by scripts; categories, recurring charges, subscriptions, cash flow; scheduled checks: funds before a debit date, annual plan checks. Boundary: Claude never pays, transfers, trades or logs in to a bank; you download statements; only due dates and counts leave; amounts stay here; reimbursements arrive as INBOX lines from Medical.
+- **Medical**: holds an index per person key: visits, claims, prescriptions, documents; raw letters, results and portal exports (ignored); packets prepared for a provider. Boundary: people are keys; names and plan numbers only in the ignored key file; a claim's reimbursement becomes one INBOX line in Finances; the content stays here; every send to a provider is your decision.
+- **Career**: holds applications pipeline: role, stage, next date; contacts by role, CV and letter versions; job-board watches (scheduled). Boundary: applying, messaging and accepting are always yours; employer content never goes into a public repo.
+- **Digital**: holds accounts inventory: service, purpose, renewal date, 2FA method, recovery contact; devices that hold second factors. Boundary: never passwords, codes or recovery keys: those stay in your password manager; renew only what an active project needs.
+- **Family / kids**: holds per child key: school calendar, activities, forms with deadlines, documents. Boundary: mail about a child is never noise; children are keys in tracked files.
+- **Identity documents**: holds expiry dates of passports, licences, cards and certificates, per person key. Boundary: no document numbers or scans tracked; scans stay in `sources/`; renewal reminders only.
 
 ### See what is due across all my silos without exposing what is in them
 
@@ -745,11 +754,62 @@ Files: <workspace>/.gitignore (ignore everything, allowlist projects: silos are 
 4. Write the output rules (layer 6) into my global instructions as a proposal for me to paste, and exclude every silo from the environment snapshot explicitly.
 
 ### Step 23: Pick which silos to have, from a proven list
-Goal: Suggested silos, what goes in each, and where one ends and the next begins.
+Goal: Tick the silos you want. Each comes with what it holds, its boundaries, and its own build steps.
 Files: one folder per silo, created when its first item arrives
 
-1. Show me this catalog and ask which silos I have real items for today. Build only those, one at a time, with the silo build step.
+1. Build each silo I ticked below, one at a time: first the silo build step, then its own steps.
 2. For each one, write the boundary lines into its PROJECT.md: what it owns, what it hands to which other silo, and in what shape.
+
+#### Household
+Holds: registry of institutions and services you deal with (kind, sender domains, never-noise flag); yearly cycles: seasonal and annual obligations with a lead window; home and vehicle inventory: model, purchase date, warranty end; a commitments report: past due, today, next 48 h.
+Boundary: amounts and payments live in Finances; the registry holds ids only; a cycle raises an INBOX line, never a calendar event on its own.
+
+1. Create `data/registry.yaml` and a `registry.py validate` that rejects duplicate domains and unknown kinds (selftest: one planted duplicate).
+2. Create `data/cycles.yaml` (id, months, lead days) and `cycles.py` with a dry run and `--apply` that writes INBOX lines tagged `cycle: <id>/<year>`.
+3. Write `commitments.py`: past due, today, 48 h across every silo's INBOX. Dry-run all three and show me.
+
+#### Finances
+Holds: raw statements and exports (ignored, re-downloadable); one de-identified transaction ledger built by scripts; categories, recurring charges, subscriptions, cash flow; scheduled checks: funds before a debit date, annual plan checks.
+Boundary: Claude never pays, transfers, trades or logs in to a bank; you download statements; only due dates and counts leave; amounts stay here; reimbursements arrive as INBOX lines from Medical.
+
+1. Ask which institutions and formats I have. Write one parser per format with a selftest on a redacted sample; masked ids only (last 4).
+2. Build the ledger (CSV or SQLite) from `sources/` and a report script; gross charges are not spending, a market mark is not cash.
+3. Write `subscriptions.py` (recurring charges with next date) and one scheduled check that runs attended first and writes its file.
+
+#### Medical
+Holds: an index per person key: visits, claims, prescriptions, documents; raw letters, results and portal exports (ignored); packets prepared for a provider.
+Boundary: people are keys; names and plan numbers only in the ignored key file; a claim's reimbursement becomes one INBOX line in Finances; the content stays here; every send to a provider is your decision.
+
+1. Create `data/people.local.md` (ignored) and `index/` CSVs for visits, claims and documents, written by scripts only.
+2. Write a read-only ingest from mail or portal exports into `index/`, with a selftest that a name never reaches a tracked file.
+3. Add the money boundary: a claim with a reimbursement adds one line to Finances' INBOX, no diagnosis in it.
+
+#### Career
+Holds: applications pipeline: role, stage, next date; contacts by role, CV and letter versions; job-board watches (scheduled).
+Boundary: applying, messaging and accepting are always yours; employer content never goes into a public repo.
+
+1. Create `data/pipeline.csv` (key, role, stage, next date) and a report of what is due this week.
+2. Optional: a weekly scheduled watch of named job boards that writes a dated file, run attended first.
+
+#### Digital
+Holds: accounts inventory: service, purpose, renewal date, 2FA method, recovery contact; devices that hold second factors.
+Boundary: never passwords, codes or recovery keys: those stay in your password manager; renew only what an active project needs.
+
+1. Create `data/accounts.yaml` without secrets and a check that fails on anything shaped like a key or code.
+2. Add renewals to the yearly cycles (if Household is built) or to this silo's INBOX.
+
+#### Family / kids
+Holds: per child key: school calendar, activities, forms with deadlines, documents.
+Boundary: mail about a child is never noise; children are keys in tracked files.
+
+1. Create `data/children.local.md` (ignored) and `index/forms.csv` (key, form, deadline, state).
+2. Point email triage at the school senders as never-noise, if triage is built.
+
+#### Identity documents
+Holds: expiry dates of passports, licences, cards and certificates, per person key.
+Boundary: no document numbers or scans tracked; scans stay in `sources/`; renewal reminders only.
+
+1. Create `data/documents.yaml` (key, type, expiry, lead days) and add each renewal window to the yearly cycles or this INBOX.
 
 ### Step 24: See what is due across all my silos without exposing what is in them
 Goal: Silos stay sealed, but each can raise to-do lines and due dates that the rest of the environment reads.

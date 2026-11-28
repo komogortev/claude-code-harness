@@ -33,6 +33,7 @@ h1{font-size:1.8rem}
 .purpose{color:var(--muted);font-size:.92rem;display:block}
 .chip{font:500 .72rem var(--body);text-transform:uppercase;letter-spacing:.06em;border:1px solid currentColor;border-radius:999px;padding:1px 8px;flex:none;margin-top:3px}
 .chip.core{color:var(--core)}.chip.useful{color:var(--useful)}.chip.advanced{color:var(--adv)}
+.opts{display:flex;flex-wrap:wrap;gap:6px 14px;padding:0 14px 12px 44px}.opts label{display:flex;gap:6px;align-items:center;font-size:.9rem;cursor:pointer}.opts input{width:16px;height:16px;accent-color:var(--accent)}
 .note{font-size:.82rem;color:var(--accent);display:block;margin-top:2px}
 details{border-top:1px solid var(--line);padding:0 14px 0 44px}
 summary{cursor:pointer;color:var(--muted);font-size:.86rem;padding:7px 0}
@@ -75,9 +76,10 @@ padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-
 /*DATA*/
 const S=KIT.sections, by=Object.fromEntries(S.map(s=>[s.id,s]));
 const PRESETS={email:["gmail","instructions","memory","scheduled"],core:S.filter(s=>s.level==="core").map(s=>s.id),all:S.map(s=>s.id),none:[]};
-let picked=new Set(), notes={};
+let picked=new Set(), notes={}, opts={};
+function loadOpts(){try{const v=JSON.parse(localStorage.getItem("kit-opts")||"null");if(v&&typeof v==="object")return v}catch(e){}return {}}
 function load(){try{const v=JSON.parse(localStorage.getItem("kit-picked")||"null");if(Array.isArray(v))return v.filter(id=>by[id])}catch(e){}return PRESETS.email}
-function save(){try{localStorage.setItem("kit-picked",JSON.stringify([...picked]))}catch(e){}}
+function save(){try{localStorage.setItem("kit-picked",JSON.stringify([...picked]));localStorage.setItem("kit-opts",JSON.stringify(opts))}catch(e){}}
 function setPicked(ids,cause){const before=new Set(picked);const full=closure(ids,S);picked=new Set(full);
   if(cause)full.forEach(id=>{if(!before.has(id)&&!ids.includes(id))notes[id]="Added: needed by "+by[cause].intent.toLowerCase()});render();save()}
 function esc(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
@@ -86,9 +88,11 @@ function build(){const list=document.getElementById("list");list.innerHTML="";
   KIT.groups.forEach(([g,name])=>{const sec=document.createElement("section");sec.className="group";sec.innerHTML="<h2>"+esc(name)+"</h2>";
     S.filter(s=>s.group===g).forEach(s=>{const d=document.createElement("div");d.className="sec";d.id="s-"+s.id;
       const needs=(s.needs||[]).map(n=>by[n].intent.toLowerCase());
-      d.innerHTML='<div class="row"><input type="checkbox" id="c-'+s.id+'"'+(s.required?' disabled':'')+'><label for="c-'+s.id+'"><span class="intent">'+esc(s.intent)+'</span><span class="purpose">'+fmt(s.purpose)+'</span><span class="note" id="n-'+s.id+'"></span></label><span class="chip '+s.level+'">'+(s.required?"always":s.level)+'</span></div>'+
+      d.innerHTML='<div class="row"><input type="checkbox" id="c-'+s.id+'"'+(s.required?' disabled':'')+'><label for="c-'+s.id+'"><span class="intent">'+esc(s.intent)+'</span><span class="purpose">'+fmt(s.purpose)+'</span><span class="note" id="n-'+s.id+'"></span></label><span class="chip '+s.level+'">'+(s.required?"always":s.level)+'</span></div>'+(s.options?'<div class="opts" role="group" aria-label="'+esc(s.intent)+' options">'+s.options.map(o=>'<label><input type="checkbox" id="o-'+s.id+'-'+o.id+'">'+esc(o.label)+'</label>').join('')+'</div>':'')+
       '<details><summary>Files and how it works</summary><h3>Files</h3><ul>'+s.files.map(f=>"<li>"+fmt(f)+"</li>").join("")+'</ul><h3>How it works</h3><ul>'+s.how.map(h=>"<li>"+fmt(h)+"</li>").join("")+'</ul>'+(needs.length?'<h3>Builds on</h3><ul>'+needs.map(n=>"<li>"+esc(n)+"</li>").join("")+"</ul>":"")+'</details>';
       sec.appendChild(d);
+      (s.options||[]).forEach(o=>d.querySelector("#o-"+s.id+"-"+o.id).addEventListener("change",e=>{const cur=new Set(opts[s.id]||[]);e.target.checked?cur.add(o.id):cur.delete(o.id);opts[s.id]=[...cur];
+        if(e.target.checked&&!picked.has(s.id)){delete notes[s.id];setPicked([...picked,s.id],s.id)}else{render();save()}}));
       d.querySelector("input").addEventListener("change",e=>{if(e.target.checked){delete notes[s.id];setPicked([...picked,s.id],s.id)}
         else{const drop=new Set([s.id,...dependents(s.id,S)]);drop.forEach(id=>{if(id!==s.id&&picked.has(id))notes[id]=null});
           const keep=[...picked].filter(id=>!drop.has(id));drop.forEach(id=>delete notes[id]);
@@ -96,14 +100,15 @@ function build(){const list=document.getElementById("list");list.innerHTML="";
           if(removed.length)document.getElementById("n-"+s.id).textContent="Also removed: "+removed.map(id=>by[id].intent.toLowerCase()).join("; ")}})});
     list.appendChild(sec)})}
 function render(){S.forEach(s=>{const on=picked.has(s.id);document.getElementById("c-"+s.id).checked=on;document.getElementById("s-"+s.id).classList.toggle("on",on);
-    document.getElementById("n-"+s.id).textContent=on&&notes[s.id]?notes[s.id]:""});
+    document.getElementById("n-"+s.id).textContent=on&&notes[s.id]?notes[s.id]:"";
+    (s.options||[]).forEach(o=>{document.getElementById("o-"+s.id+"-"+o.id).checked=(opts[s.id]||[]).includes(o.id)})});
   const ids=S.filter(s=>picked.has(s.id)).map(s=>s.id);
-  document.getElementById("out").textContent=assemble(ids,S);
+  document.getElementById("out").textContent=assemble(ids,S,opts);
   const c=ids.length+" of "+S.length+" sections · "+ids.length+" steps";document.getElementById("count").textContent=c;document.getElementById("count2").textContent=c}
 async function copy(e){const txt=document.getElementById("out").textContent;try{await navigator.clipboard.writeText(txt);e.target.textContent="Copied"}
   catch(_){const r=document.createRange();r.selectNodeContents(document.getElementById("out"));const s=getSelection();s.removeAllRanges();s.addRange(r);e.target.textContent="Selected: press Ctrl+C"}
   setTimeout(()=>e.target.textContent="Copy prompt",2500)}
-document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{notes={};picked=new Set();setPicked(PRESETS[b.dataset.preset])}));
+document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{notes={};picked=new Set();opts=b.dataset.preset==="all"?Object.fromEntries(S.filter(s=>s.options).map(s=>[s.id,s.options.map(o=>o.id)])):{};setPicked(PRESETS[b.dataset.preset])}));
 document.getElementById("copy").addEventListener("click",copy);document.getElementById("copy2").addEventListener("click",copy);
-build();setPicked(load());
+opts=loadOpts();build();setPicked(load());
 </script>
