@@ -254,6 +254,45 @@ module.exports = {
 
     // ---------------- code ----------------
     {
+      id: "inventory", group: "context", level: "useful", needs: ["versioning"],
+      intent: "Know every part of my setup and what it is for",
+      purpose: "One machine-readable list of every system in your setup, and a check that every hook, skill, task, script and folder belongs to exactly one of them.",
+      files: [
+        "<workspace>/ai-env/features.json (one entry per system)",
+        "<workspace>/ai-env/features-check.js (ownership check + selftest)",
+        "<workspace>/ai-env/register.md (top-level folders: mapped / kept / proposed, with re-entry)",
+      ],
+      how: [
+        "Each system: id, one-line purpose, components (hooks, skills, scheduled tasks, scripts, key files), contracts it touches, status (live / parked / disabled / experimental).",
+        "The check walks the real folders: a hook, skill, task or script no system owns is UNOWNED; one owned twice is flagged too.",
+        "Top-level folders get a row: mapped (a project), kept (reason), or proposed for removal (with the condition that would clear it).",
+        "The digest prints one line: `features — N systems, N unowned`. A new file nobody registered shows up the next session.",
+        "Describing your setup to anyone (or building a template of it) starts from this list, not from memory.",
+      ],
+      step: [
+        "Walk my hooks, skills, scheduled tasks and harness scripts. Propose a `features.json` grouping them into systems; I correct the grouping.",
+        "Write `features-check.js`: every component owned exactly once; every listed file exists. Selftest: a planted unowned hook and a missing file are both caught.",
+        "List my top-level workspace folders in `register.md` as mapped / kept / proposed. Nothing is deleted; proposals wait for my yes.",
+        "Add the `features —` line to the digest and the check to weekly housekeeping, if those exist.",
+      ],
+    },
+    {
+      id: "never-read", group: "safety", level: "useful", needs: ["foundation"],
+      intent: "Stop Claude from reading files that flood its context",
+      purpose: "A short list of files and patterns that are huge, generated or misleading, and a hook that blocks reading them.",
+      files: ["<workspace>/CLAUDE.md (a \"Never read\" list with the reason per line)", "<workspace>/.claude/hooks/never-read-guard.js", ".claude/settings.json (hooks.PreToolUse on Read, Grep, Bash)"],
+      how: [
+        "Typical entries: lockfiles, built bundles and source maps, minified vendor files, large logs and data dumps, exported transcripts, binary assets.",
+        "Also misleading files: archived plans and superseded docs that read like current truth.",
+        "The hook denies Read on a listed path and says why, so Claude goes to the right source instead.",
+        "Listing a folder is fine; reading the file is what floods context.",
+      ],
+      step: [
+        "Find my largest and generated files (size, extension, folder names like dist/ or build/). Propose a Never-read list with one reason per line; I confirm.",
+        "Write `never-read-guard.js` as a PreToolUse hook on Read (and on Bash `cat`/`type` of those paths). Selftest: a listed file denied, a normal file allowed.",
+      ],
+    },
+    {
       id: "quality-gate", group: "code", level: "useful", needs: ["foundation"],
       intent: "Block the end of a turn when my code does not typecheck or tests fail",
       purpose: "A Stop hook that runs your checks on every project with uncommitted code changes and hands the errors back.",
@@ -329,6 +368,40 @@ module.exports = {
         "Write `/commit` (uses the review agent if it exists). Ask if I want PRs opened automatically.",
         "Write `/end-session` with the steps above; skip any step whose section I did not build.",
         "If the dashboard exists, write `/document-state`. Run `/end-session` once at the end of this build.",
+      ],
+    },
+    {
+      id: "project-scaffold", group: "context", level: "useful", needs: ["orientation", "instructions"],
+      intent: "Start a new project with all the wiring in place",
+      purpose: "A skill that creates a new project the same way every time: folder, state files, map row, dashboard row, INBOX.",
+      files: ["~/.claude/skills/new-project/SKILL.md", "<project>/PROJECT.md (vision, scope, decisions)", "<project>/docs/STATE.md, <project>/docs/INBOX.md"],
+      how: [
+        "PROJECT.md holds what rarely changes (why, scope, privacy, decisions). STATE.md holds what changes every session.",
+        "The skill adds the project to the workspace map and the dashboard, so the digest and per-prompt tagging see it at once.",
+        "Starting from a template folder, if you have one, keeps tooling identical across projects.",
+        "If the map is a protected file, the skill proposes the row for you to paste.",
+      ],
+      step: [
+        "Write a `new-project` skill: ask name, one-line purpose, template (if any), public or private; create the folder, git init, PROJECT.md, STATE.md, INBOX.md.",
+        "Make it add the dashboard row and propose the workspace map row. Run it once on a throwaway project, show me, then delete that project on my yes.",
+      ],
+    },
+    {
+      id: "coverage-sweep", group: "growth", level: "advanced", needs: ["lifecycle", "inventory"],
+      intent: "End each session with at most three concrete improvement proposals",
+      purpose: "At session close, walk a fixed checklist of your setup and return up to three ranked proposals, each with the exact text to apply, so your answer is one word.",
+      files: ["a coverage checklist file (surfaces and their checks)", "a parked-items register (item · why parked · re-entry condition)", "/end-session (the sweep step)"],
+      how: [
+        "Surfaces: memory, rules, contracts, hooks, scheduled tasks, silos, the inventory. Each check has a known positive before its first real run.",
+        "A check that errors is CHECK BROKEN, never clean.",
+        "At most three proposals, ranked, each with the exact change. Surfacing a problem is not proposing a fix.",
+        "Parked items carry a re-entry condition (\"after X ships\", \"when Y happens\"), never just \"later\".",
+        "Parked items are pull-only: they come back at session close or when their condition is met, never pushed at session start.",
+      ],
+      step: [
+        "Create the checklist with one check per surface I built, each with a known positive. Create the parked-items register.",
+        "Add the sweep to `/end-session`: run the checks, print CHECK BROKEN for errors, return at most three proposals with exact text. Resurface parked items whose condition is met.",
+        "Run it once now and show me the proposals.",
       ],
     },
     {
