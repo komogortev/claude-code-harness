@@ -1,0 +1,109 @@
+<title>Claude Code Harness</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Layout: section picker (left) + live prompt preview (right, sticky); stacks on phones with a bottom copy bar */
+:root{--bg:#f4f6f8;--fg:#1b2130;--muted:#5b6475;--card:#ffffff;--line:#dce1e8;--accent:#2b5cad;--accent-soft:#e3ebf8;--core:#1f7a4d;--useful:#2b5cad;--adv:#8a4fb0;
+--display:"Space Grotesk",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11141b;--fg:#e3e7ef;--muted:#99a2b4;--card:#191e28;--line:#2a3140;--accent:#86a8ea;--accent-soft:#1e2a40;--core:#5cc792;--useful:#86a8ea;--adv:#c79be6;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11141b;--fg:#e3e7ef;--muted:#99a2b4;--card:#191e28;--line:#2a3140;--accent:#86a8ea;--accent-soft:#1e2a40;--core:#5cc792;--useful:#86a8ea;--adv:#c79be6;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-block:28px 90px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.2;margin:0}
+h1{font-size:1.8rem}
+.lede{color:var(--muted);max-width:68ch;margin:6px 0 18px}
+.idea{border-left:3px solid var(--accent);padding:4px 0 4px 12px;max-width:68ch;margin:0 0 20px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:22px}
+.presets span{color:var(--muted);font-size:.9rem;margin-right:4px}
+.btn{font:500 .9rem var(--body);border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:6px;padding:7px 12px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:600}
+.btn:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:28px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.preview{position:static!important;max-height:none!important}}
+.group{margin-bottom:26px}
+.group h2{font-size:.82rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:10px}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:8px;margin-bottom:8px}
+.sec.on{border-color:var(--accent);background:linear-gradient(var(--accent-soft),var(--accent-soft)) padding-box}
+.row{display:flex;gap:12px;align-items:flex-start;padding:12px 14px}
+.row input{margin-top:4px;width:18px;height:18px;accent-color:var(--accent);flex:none}
+.row label{flex:1;min-width:0;cursor:pointer}
+.intent{font-weight:600;display:block}
+.purpose{color:var(--muted);font-size:.92rem;display:block}
+.chip{font:500 .72rem var(--body);text-transform:uppercase;letter-spacing:.06em;border:1px solid currentColor;border-radius:999px;padding:1px 8px;flex:none;margin-top:3px}
+.chip.core{color:var(--core)}.chip.useful{color:var(--useful)}.chip.advanced{color:var(--adv)}
+.note{font-size:.82rem;color:var(--accent);display:block;margin-top:2px}
+details{border-top:1px solid var(--line);padding:0 14px 0 44px}
+summary{cursor:pointer;color:var(--muted);font-size:.86rem;padding:7px 0}
+details h3{font-size:.85rem;margin:6px 0 2px}
+details ul{margin:0 0 10px;padding-left:18px;font-size:.9rem}
+code{font-family:var(--mono);font-size:.82em;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:0 4px;overflow-wrap:anywhere}
+.preview{position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);background:var(--card);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;max-height:calc(100vh - 32px)}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.phead h2{font-size:1.05rem}
+.count{color:var(--muted);font-size:.86rem;font-variant-numeric:tabular-nums}
+pre{margin:0;padding:14px;overflow:auto;white-space:pre-wrap;font:.78rem/1.55 var(--mono);flex:1;min-height:200px}
+.how{padding:10px 14px;border-top:1px solid var(--line);color:var(--muted);font-size:.84rem}
+.mbar{display:none}
+@media (max-width:900px){.mbar{display:flex;position:fixed;left:0;right:0;bottom:0;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border-top:1px solid var(--line);
+padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:5}}
+@media (prefers-reduced-motion:no-preference){.sec{transition:border-color .15s,background .15s}}
+</style>
+<div class="wrap">
+  <h1>Claude Code Harness</h1>
+  <p class="lede">Every part of one person's Claude Code environment, listed by what you would want it for. Tick what you want. Your setup prompt updates as you go. Paste it into Claude Code in your workspace folder, and it builds one step at a time, checking each before moving on.</p>
+  <p class="idea"><strong>The idea behind all of it:</strong> an instruction works only when the model remembers it, and a hook runs every time. Anything that must happen reliably moves into a hook, a script or a scheduled task.</p>
+  <div class="presets" role="group" aria-label="Presets">
+    <span>Start from:</span>
+    <button class="btn" data-preset="email">Email first</button>
+    <button class="btn" data-preset="core">Core only</button>
+    <button class="btn" data-preset="all">Everything</button>
+    <button class="btn" data-preset="none">Clear</button>
+  </div>
+  <div class="grid">
+    <div id="list"></div>
+    <aside class="preview" aria-label="Setup prompt">
+      <div class="phead"><div><h2>Your setup prompt</h2><span class="count" id="count"></span></div><button class="btn primary" id="copy">Copy prompt</button></div>
+      <pre id="out"></pre>
+      <div class="how">Open Claude Code in your workspace folder, paste, and say "next" after each step.</div>
+    </aside>
+  </div>
+</div>
+<div class="mbar"><span class="count" id="count2"></span><button class="btn primary" id="copy2">Copy prompt</button></div>
+<script>
+/*DATA*/
+const S=KIT.sections, by=Object.fromEntries(S.map(s=>[s.id,s]));
+const PRESETS={email:["gmail","instructions","memory","scheduled"],core:S.filter(s=>s.level==="core").map(s=>s.id),all:S.map(s=>s.id),none:[]};
+let picked=new Set(), notes={};
+function load(){try{const v=JSON.parse(localStorage.getItem("kit-picked")||"null");if(Array.isArray(v))return v.filter(id=>by[id])}catch(e){}return PRESETS.email}
+function save(){try{localStorage.setItem("kit-picked",JSON.stringify([...picked]))}catch(e){}}
+function setPicked(ids,cause){const before=new Set(picked);const full=closure(ids,S);picked=new Set(full);
+  if(cause)full.forEach(id=>{if(!before.has(id)&&!ids.includes(id))notes[id]="Added: needed by "+by[cause].intent.toLowerCase()});render();save()}
+function esc(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function fmt(t){return esc(t).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>")}
+function build(){const list=document.getElementById("list");list.innerHTML="";
+  KIT.groups.forEach(([g,name])=>{const sec=document.createElement("section");sec.className="group";sec.innerHTML="<h2>"+esc(name)+"</h2>";
+    S.filter(s=>s.group===g).forEach(s=>{const d=document.createElement("div");d.className="sec";d.id="s-"+s.id;
+      const needs=(s.needs||[]).map(n=>by[n].intent.toLowerCase());
+      d.innerHTML='<div class="row"><input type="checkbox" id="c-'+s.id+'"'+(s.required?' disabled':'')+'><label for="c-'+s.id+'"><span class="intent">'+esc(s.intent)+'</span><span class="purpose">'+fmt(s.purpose)+'</span><span class="note" id="n-'+s.id+'"></span></label><span class="chip '+s.level+'">'+(s.required?"always":s.level)+'</span></div>'+
+      '<details><summary>Files and how it works</summary><h3>Files</h3><ul>'+s.files.map(f=>"<li>"+fmt(f)+"</li>").join("")+'</ul><h3>How it works</h3><ul>'+s.how.map(h=>"<li>"+fmt(h)+"</li>").join("")+'</ul>'+(needs.length?'<h3>Builds on</h3><ul>'+needs.map(n=>"<li>"+esc(n)+"</li>").join("")+"</ul>":"")+'</details>';
+      sec.appendChild(d);
+      d.querySelector("input").addEventListener("change",e=>{if(e.target.checked){delete notes[s.id];setPicked([...picked,s.id],s.id)}
+        else{const drop=new Set([s.id,...dependents(s.id,S)]);drop.forEach(id=>{if(id!==s.id&&picked.has(id))notes[id]=null});
+          const keep=[...picked].filter(id=>!drop.has(id));drop.forEach(id=>delete notes[id]);
+          const removed=[...drop].filter(id=>id!==s.id&&picked.has(id));picked=new Set(closure(keep,S));render();save();
+          if(removed.length)document.getElementById("n-"+s.id).textContent="Also removed: "+removed.map(id=>by[id].intent.toLowerCase()).join("; ")}})});
+    list.appendChild(sec)})}
+function render(){S.forEach(s=>{const on=picked.has(s.id);document.getElementById("c-"+s.id).checked=on;document.getElementById("s-"+s.id).classList.toggle("on",on);
+    document.getElementById("n-"+s.id).textContent=on&&notes[s.id]?notes[s.id]:""});
+  const ids=S.filter(s=>picked.has(s.id)).map(s=>s.id);
+  document.getElementById("out").textContent=assemble(ids,S);
+  const c=ids.length+" of "+S.length+" sections · "+ids.length+" steps";document.getElementById("count").textContent=c;document.getElementById("count2").textContent=c}
+async function copy(e){const txt=document.getElementById("out").textContent;try{await navigator.clipboard.writeText(txt);e.target.textContent="Copied"}
+  catch(_){const r=document.createRange();r.selectNodeContents(document.getElementById("out"));const s=getSelection();s.removeAllRanges();s.addRange(r);e.target.textContent="Selected: press Ctrl+C"}
+  setTimeout(()=>e.target.textContent="Copy prompt",2500)}
+document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{notes={};picked=new Set();setPicked(PRESETS[b.dataset.preset])}));
+document.getElementById("copy").addEventListener("click",copy);document.getElementById("copy2").addEventListener("click",copy);
+build();setPicked(load());
+</script>
