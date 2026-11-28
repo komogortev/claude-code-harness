@@ -97,6 +97,26 @@ A dashboard plus one state file per project, and a SessionStart hook that prints
 - Anything it cannot read prints `CHECK BROKEN: <what>`, never a blank.
 - Parked items are never pushed at session start. You pull them when you want.
 
+### Keep memory small, linked and current
+
+`memory-hygiene` · useful · needs: memory, orientation
+
+Rules and checks that stop memory from bloating, drifting or contradicting itself, run every session by the digest.
+
+**Files**
+- memory/MEMORY.md (router: domains table + Tier 0 only)
+- <workspace>/.claude/hooks/session-orient.js (memory checks)
+- ~/.claude/projects/**/*.jsonl (session transcripts: your verbatim words)
+
+**How it works**
+- Tier 0: only facts with an unpredictable trigger, or whose miss is outward or irreversible, live in the router. Everything else lives in a domain index.
+- Budgets: router under 8 KB, each index under 6 KB, one line at most 200–300 bytes. Over budget = split or prune, never raise the cap.
+- The digest checks every session: size vs budget per file, lines over cap, fact files no index points to, links to files that do not exist.
+- Status never goes in memory. It lives in STATE and the dashboard, where it can be refreshed.
+- A memory naming a file, flag or function is checked against the files before Claude relies on it.
+- Monthly consolidation: merge duplicates, fix stale facts, delete wrong ones, and re-point the indexes.
+- Your own words are in the session transcripts. Filtering them to your turns gives a better record of what you said than any summary.
+
 ### Pull the right project's status into each request automatically
 
 `prompt-tags` · advanced · needs: orientation
@@ -163,6 +183,27 @@ A hook that blocks any write to your instructions and rules files. You change th
 - Carve-out, content-checked: an edit that only moves `last violated` dates.
 - SessionStart: compare each file's hash to the last approved one. Warn on any change.
 - Advanced version: unlock = a signed, time-limited grant you create in your own terminal with a PIN at a hidden prompt. No chat message or file can unlock it.
+
+### Unlock rule changes only from my own terminal
+
+`admin-session` · advanced · needs: contracts
+
+Upgrades the contract guard: protected files change only in an admin session you unlock yourself with a PIN. No chat message, file or other session can unlock it.
+
+**Files**
+- <workspace>/.claude/hooks/contract-guard.js (same hook, new modes)
+- <workspace>/.claude/hooks/contract-lock/ (public key + PIN-encrypted private key)
+- ~/.claude/state/contract-guard/ (signed grants, approved hashes)
+
+**How it works**
+- Unlock = a grant {session id, expiresAt} signed with a private key. The hook accepts a write only with a valid, unexpired grant for that exact session.
+- The private key is encrypted under your PIN (scrypt, then AES). You type the PIN at a hidden prompt in your own terminal.
+- Claude's shell has no terminal to type into, so it cannot run the unlock. A grant file it writes has no valid signature and counts for nothing.
+- Commands: `--init` (set PIN, make key) · `--unlock [session]` (numbered picker of recent sessions, then PIN; default 2 h, max 12 h) · `--rekey` · `--status` and `--sessions` (read-only) · `--verify` (SessionStart) · `--selftest`.
+- Protected too: the key folder, the grants folder, the guard script and its registration in settings.
+- A 6-digit PIN forces a deliberate pause, not a wall: the key file is readable. Tune the scrypt cost so one guess takes a few hundred ms.
+- The hook never crashes open: on an internal error it denies when the payload names a protected file.
+- When a write is denied, Claude applies the rules as written. It never offers an exception; at most it says an admin session exists.
 
 ### Keep a history of my AI setup and restore any file
 
@@ -495,27 +536,39 @@ A short queue of habits you want to build. Session close scores your messages ag
 ## Full setup prompt (every section)
 
 ```text
-You are helping me build a personal Claude Code environment, one section at a time.
+You are helping me build a personal Claude Code environment from the sections I picked.
+My machine may already have some of it. So the build runs in four phases, and you stop where a phase says STOP.
 
 Ground rules for the whole build:
-- Build one step per turn. After each step, show me what you created, run its check, and wait for me to say "next".
+- Phase 1 builds one step per turn. After each step, show me what you created, run its check, and wait for "next".
 - Never skip a check. Every script gets a --selftest with one case that must FAIL, run before the real run.
-- Ask me before anything outward-facing (sending, pushing, publishing) or irreversible (deleting).
+- Ask me before anything outward-facing (sending, pushing, publishing) or irreversible (deleting, overwriting).
 - Anything that must happen every time goes in a hook or script, not in a note.
 - Keep my private data out of every git repo. Use absolute dates (YYYY-MM-DD) in every file.
 - If a step depends on a section I did not pick, skip that part and say so in one line.
 
-Sections I picked, in build order: Set up the base everything else builds on · Tell Claude how I work and when to ask me · Keep one main thread and push side tasks into their own sessions · Have Claude remember things across sessions · Start every session knowing where my projects stand · Pull the right project's status into each request automatically · Turn my notes and what I did today into project updates · Stop Claude from repeating the same mistake · Stop Claude from editing my rules files · Keep a history of my AI setup and restore any file · Block the end of a turn when my code does not typecheck or tests fail · Warn me when a file grows too big · Let Claude see what a code change affects across repos · Get a second opinion on my code before I commit · Commit and close sessions the same way every time · Have Claude review my pull requests on GitHub · Sort my email weekly without any risk to it · Turn email into to-dos in the right project · Keep a private area of my life in its own locked-down silo · Control exactly what can leave each silo · Pick which silos to have, from a proven list · See what is due across all my silos without exposing what is in them · Run jobs on a schedule while I am away · Have a planned daily hour instead of "what should I do?" · Keep the setup from going stale · Have Claude learn how I think and decide · Get coached on my own habits over time.
+Sections I picked, in build order: Set up the base everything else builds on · Tell Claude how I work and when to ask me · Keep one main thread and push side tasks into their own sessions · Have Claude remember things across sessions · Start every session knowing where my projects stand · Keep memory small, linked and current · Pull the right project's status into each request automatically · Turn my notes and what I did today into project updates · Stop Claude from repeating the same mistake · Stop Claude from editing my rules files · Unlock rule changes only from my own terminal · Keep a history of my AI setup and restore any file · Block the end of a turn when my code does not typecheck or tests fail · Warn me when a file grows too big · Let Claude see what a code change affects across repos · Get a second opinion on my code before I commit · Commit and close sessions the same way every time · Have Claude review my pull requests on GitHub · Sort my email weekly without any risk to it · Turn email into to-dos in the right project · Keep a private area of my life in its own locked-down silo · Control exactly what can leave each silo · Pick which silos to have, from a proven list · See what is due across all my silos without exposing what is in them · Run jobs on a schedule while I am away · Have a planned daily hour instead of "what should I do?" · Keep the setup from going stale · Have Claude learn how I think and decide · Get coached on my own habits over time.
 
-## Step 1: Set up the base everything else builds on
+## Phase 0: Probe (read-only), then STOP
+1. Ask my operating system and shell. Write every command for that shell from now on.
+2. Read, change nothing: ~/.claude/ (CLAUDE.md, settings.json hooks, skills/, rules/, scheduled tasks), my workspace
+   CLAUDE.md and .claude/ (settings, hooks, agents), my memory folder, connected connectors, and git status + remotes of each repo.
+3. For every step below, print one row: step · what already exists · proposal (create / merge / replace / skip) · risk.
+   Merge is the default where something exists: never replace a file I wrote without showing me the diff.
+4. Back up every file a "merge" or "replace" would touch to ~/.claude/backup-<date>/ (copy, not move).
+5. STOP. Wait for me to approve rows by number. Phase 1 applies only approved rows.
+
+## Phase 1: Apply (approved rows only)
+
+### Step 1: Set up the base everything else builds on
 Goal: One workspace folder, your shell, and the ground rules every later step follows.
 Files: <workspace>/ (one folder holding your projects); ~/.claude/ (Claude Code's user folder)
 
-1. Ask my operating system and shell. Write every command for that shell from now on.
+1. Use the shell found in Phase 0 for every command.
 2. Ask where my workspace folder is (the folder that holds my projects). Confirm it exists.
 3. Read the ground rules at the top of this prompt back to me in 4 lines. Wait for my OK.
 
-## Step 2: Tell Claude how I work and when to ask me
+### Step 2: Tell Claude how I work and when to ask me
 Goal: A short global instructions file loaded in every project: how to answer, what needs your yes.
 Files: ~/.claude/CLAUDE.md (global, every project, keep under 6 KB); <workspace>/CLAUDE.md (workspace map: one line per project)
 
@@ -524,14 +577,14 @@ Files: ~/.claude/CLAUDE.md (global, every project, keep under 6 KB); <workspace>
 3. Write `<workspace>/CLAUDE.md` with a Project Map: one row per project (folder, one-line purpose). Pointers only, no status.
 4. Show me both files. From now on you propose changes to them, I make them.
 
-## Step 3: Keep one main thread and push side tasks into their own sessions
+### Step 3: Keep one main thread and push side tasks into their own sessions
 Goal: The main session stays on your goal. Anything in another repo, or longer than a few tool calls, runs in its own session and reports back one line.
 Files: ~/.claude/CLAUDE.md (one rule); a shared notes folder per session group (hand-over notes)
 
 1. Add one rule to my global instructions (as a proposal for me to paste): "Work in another repo, or longer than a few tool calls, goes to its own session. It relays one line back."
 2. Explain how to start a side session in my Claude app and where its notes land.
 
-## Step 4: Have Claude remember things across sessions
+### Step 4: Have Claude remember things across sessions
 Goal: Facts that survive between sessions: your preferences, decisions, tool gotchas. A small always-read router, with depth loaded per topic.
 Files: ~/.claude/projects/<workspace>/memory/MEMORY.md (router, under 8 KB); memory/index-<domain>.md (one per domain, under 6 KB, "Read when" line on top); memory/<fact>.md (one fact per file)
 
@@ -540,7 +593,7 @@ Files: ~/.claude/projects/<workspace>/memory/MEMORY.md (router, under 8 KB); mem
 3. Seed 3 facts from what I told you so far, in the right indexes. Show me the tree.
 4. Later, once it passes ~40 lines: split further. Never put status in memory; status lives in project files.
 
-## Step 5: Start every session knowing where my projects stand
+### Step 5: Start every session knowing where my projects stand
 Goal: A dashboard plus one state file per project, and a SessionStart hook that prints a short digest of them.
 Files: <workspace>/docs/DASHBOARD.md (one row per project, budget ~20 KB); <project>/docs/STATE.md (top block under 2 KB: phase, works, broken, next); <workspace>/.claude/hooks/session-orient.js; <workspace>/.claude/settings.json (hooks.SessionStart)
 
@@ -549,14 +602,24 @@ Files: <workspace>/docs/DASHBOARD.md (one row per project, budget ~20 KB); <proj
 3. Write `.claude/hooks/session-orient.js` and register it under SessionStart in `.claude/settings.json`.
 4. Selftest: point it at a missing file and show the CHECK BROKEN line. Then open a new session and show me the digest.
 
-## Step 6: Pull the right project's status into each request automatically
+### Step 6: Keep memory small, linked and current
+Goal: Rules and checks that stop memory from bloating, drifting or contradicting itself, run every session by the digest.
+Files: memory/MEMORY.md (router: domains table + Tier 0 only); <workspace>/.claude/hooks/session-orient.js (memory checks); ~/.claude/projects/**/*.jsonl (session transcripts: your verbatim words)
+
+1. Add a Tier 0 block to the router and move every other line into its domain index. Show me the before/after sizes.
+2. Extend the digest with one memory line: `memory index — N indexes (largest X/Y KB) · N notes, N unindexed · N links, N dangling · N lines over cap`.
+3. Selftest: plant an unindexed file, a dangling link and an over-long line in a temp copy; each must show. Then run it for real.
+4. Add a monthly consolidation step to housekeeping (or a reminder if housekeeping is not built).
+5. Show me how to pull only my own turns from the session transcripts, for when a rule needs my exact words.
+
+### Step 7: Pull the right project's status into each request automatically
 Goal: A hook on every prompt that spots which projects you named and adds their status lines to context.
 Files: <workspace>/.claude/hooks/prompt-signals.js; .claude/settings.json (hooks.UserPromptSubmit)
 
 1. Write `prompt-signals.js`: read the prompt from stdin, match project names from my workspace map, print their dashboard rows and STATE snapshots.
 2. Register it under UserPromptSubmit. Selftest: a prompt naming one project, and one naming none.
 
-## Step 7: Turn my notes and what I did today into project updates
+### Step 8: Turn my notes and what I did today into project updates
 Goal: Per-project INBOX files for incoming items, plus two skills that route notes and your day summary into them.
 Files: <project>/docs/INBOX.md (one line per item, fixed shape); ~/.claude/skills/notes-intake/SKILL.md; ~/.claude/skills/day-summary/SKILL.md
 
@@ -565,14 +628,14 @@ Files: <project>/docs/INBOX.md (one line per item, fixed shape); ~/.claude/skill
 3. Write the `day-summary` skill: take my list, route each line to a project, check it against that repo's git log, propose edits, write only after my yes.
 4. Optional: a `notes-intake` skill for my notes app's export format. Ask me which app.
 
-## Step 8: Stop Claude from repeating the same mistake
+### Step 9: Stop Claude from repeating the same mistake
 Goal: When Claude makes the same kind of mistake twice, the lesson becomes a numbered rule it reads every session.
 Files: ~/.claude/rules/agent-conduct.md (under 6 KB)
 
 1. Create `~/.claude/rules/agent-conduct.md` with a header explaining the format. No rules yet.
 2. Add a rule only when I correct the same kind of mistake a second time. Propose the text; I approve it.
 
-## Step 9: Stop Claude from editing my rules files
+### Step 10: Stop Claude from editing my rules files
 Goal: A hook that blocks any write to your instructions and rules files. You change them yourself.
 Files: <workspace>/.claude/hooks/contract-guard.js; ~/.claude/settings.json (hooks.PreToolUse, PostToolUse, SessionStart)
 
@@ -581,7 +644,17 @@ Files: <workspace>/.claude/hooks/contract-guard.js; ~/.claude/settings.json (hoo
 3. Selftest: one denied edit, one allowed carve-out, one unrelated file allowed, one shell command that writes a protected file (denied).
 4. Register it in `~/.claude/settings.json`. Prove it: try to edit `~/.claude/CLAUDE.md` and show me the denial.
 
-## Step 10: Keep a history of my AI setup and restore any file
+### Step 11: Unlock rule changes only from my own terminal
+Goal: Upgrades the contract guard: protected files change only in an admin session you unlock yourself with a PIN. No chat message, file or other session can unlock it.
+Files: <workspace>/.claude/hooks/contract-guard.js (same hook, new modes); <workspace>/.claude/hooks/contract-lock/ (public key + PIN-encrypted private key); ~/.claude/state/contract-guard/ (signed grants, approved hashes)
+
+1. Extend `contract-guard.js` with `--init`: ask for a PIN at a hidden prompt (twice), generate an ed25519 key pair, store the private key encrypted under the PIN.
+2. Add `--unlock`: list sessions active in the last 6 h, I pick one, I type the PIN, it signs a grant with an expiry. Add `--status` and `--sessions`.
+3. In hook mode, allow a protected write only with a valid grant for the current session id. After an allowed write, record the file's new approved hash.
+4. Selftest with negative controls: an unsigned grant, an expired grant, a grant for another session, and a tampered grant are all denied; a valid one passes.
+5. Hand me the `--init` and `--unlock` commands for my own terminal, one per block. Do not run them yourself. Then prove a denied edit and, after my unlock, an allowed one.
+
+### Step 12: Keep a history of my AI setup and restore any file
 Goal: Skills, hooks, memory and settings live outside any repo. A local repo snapshots them so one bad edit is never final.
 Files: <workspace>/ai-env/ (local git repo, never a remote); ai-env/snapshot.js; ai-env/.last-run (read by the digest)
 
@@ -590,7 +663,7 @@ Files: <workspace>/ai-env/ (local git repo, never a remote); ai-env/snapshot.js;
 3. Add `--restore` and a `--selftest` on a temp folder (one known positive, one refused overwrite).
 4. Run it once for real and show me the commit. If the orientation digest exists, add the snapshot's age to it.
 
-## Step 11: Block the end of a turn when my code does not typecheck or tests fail
+### Step 13: Block the end of a turn when my code does not typecheck or tests fail
 Goal: A Stop hook that runs your checks on every project with uncommitted code changes and hands the errors back.
 Files: <workspace>/.claude/hooks/quality-gate.js; <workspace>/.claude/hooks/test-floor.json (optional); .claude/settings.json (hooks.Stop)
 
@@ -598,14 +671,14 @@ Files: <workspace>/.claude/hooks/quality-gate.js; <workspace>/.claude/hooks/test
 2. Write `quality-gate.js` for the Stop hook: dirty files → run that project's command → on failure block with the last 40 lines.
 3. Selftest: plant a type error in a temp project, show the block, remove it.
 
-## Step 12: Warn me when a file grows too big
+### Step 14: Warn me when a file grows too big
 Goal: An advisory size check in the same Stop hook. It never blocks.
 Files: <workspace>/.claude/hooks/structural-gate.js; docs/architecture/structural/ (rules + committed baseline)
 
 1. Write `structural-gate.js`: changed files over the limit → one advisory line each. Add a `--baseline` command.
 2. Run `--baseline` once, commit it, and add the gate as a second Stop hook entry.
 
-## Step 13: Let Claude see what a code change affects across repos
+### Step 15: Let Claude see what a code change affects across repos
 Goal: A code-graph MCP server that indexes your repos, so Claude can ask for impact radius and related code instead of grepping.
 Files: <workspace>/.mcp.json (server registration); .claude/hooks/graph-hook.js (update after edits); .claude/hooks/graph-guard.js (reject calls without a repo)
 
@@ -613,14 +686,14 @@ Files: <workspace>/.mcp.json (server registration); .claude/hooks/graph-hook.js 
 2. Register it, build the graph for one repo, and show one impact query.
 3. Add the guard hook so a call with no repo is denied, and show the denial.
 
-## Step 14: Get a second opinion on my code before I commit
+### Step 16: Get a second opinion on my code before I commit
 Goal: Subagents with one job each: a code reviewer before commits, and optional coaches for architecture and strategy questions.
 Files: <workspace>/.claude/agents/<name>.md (frontmatter: name, description, tools)
 
 1. Create `.claude/agents/CodeReview.md` with read-only tools (Read, Grep, Glob) and a checklist from my stack.
 2. Run it on my current diff and show me the findings, each verified against the file.
 
-## Step 15: Commit and close sessions the same way every time
+### Step 17: Commit and close sessions the same way every time
 Goal: Skills for the moves you make daily: commit with review, document state, close a session.
 Files: ~/.claude/skills/commit/SKILL.md; ~/.claude/skills/document-state/SKILL.md; ~/.claude/skills/end-session/SKILL.md
 
@@ -628,14 +701,14 @@ Files: ~/.claude/skills/commit/SKILL.md; ~/.claude/skills/document-state/SKILL.m
 2. Write `/end-session` with the steps above; skip any step whose section I did not build.
 3. If the dashboard exists, write `/document-state`. Run `/end-session` once at the end of this build.
 
-## Step 16: Have Claude review my pull requests on GitHub
+### Step 18: Have Claude review my pull requests on GitHub
 Goal: The Claude GitHub Action reviews each PR and answers @claude mentions.
 Files: .github/workflows/claude-code-review.yml; .github/workflows/claude.yml
 
 1. Ask which repo. Explain how to install the Claude GitHub app and set the token secret (I do that part).
 2. Add the two workflow files on a branch and open a PR. Show me the first review comment on a later PR.
 
-## Step 17: Sort my email weekly without any risk to it
+### Step 19: Sort my email weekly without any risk to it
 Goal: A Gmail connector plus a triage skill that labels threads P1–P4 and writes a local report. It never sends, deletes or clicks.
 Files: Gmail connector (Claude app connector settings); ~/.claude/skills/gmail-triage/SKILL.md; ~/.claude/triage/gmail/YYYY-MM-DD.md (local reports, outside every repo)
 
@@ -644,7 +717,7 @@ Files: Gmail connector (Claude app connector settings); ~/.claude/skills/gmail-t
 3. Write `~/.claude/skills/gmail-triage/SKILL.md` with the rules above and a report template: Coverage · P1 table · P2 with dates · P3 · P4 counts · Labels applied/attempted · Proposed cleanup · Ask · Self-check.
 4. Run it once, attended. Show me P1. Fold each correction I make into the skill as a rule.
 
-## Step 18: Turn email into to-dos in the right project
+### Step 20: Turn email into to-dos in the right project
 Goal: Mail is outside input. Money mail, renewals and official notices become INBOX lines in the project that handles them.
 Files: a registry file of institutions you have accounts with (local, private); <project>/docs/INBOX.md; gmail-triage skill (routing table)
 
@@ -652,7 +725,7 @@ Files: a registry file of institutions you have accounts with (local, private); 
 2. Add a routing table to the triage skill: which mail goes to which project's INBOX, in the INBOX line shape.
 3. Add the correction-intake rule. Run once and show me the INBOX lines it would add before writing them.
 
-## Step 19: Keep a private area of my life in its own locked-down silo
+### Step 21: Keep a private area of my life in its own locked-down silo
 Goal: A silo is a separate local repo for one private domain (money, health, home). Claude can read and organize it. Its data never leaves the machine, and you act on it yourself.
 Files: <workspace>/<Silo>/ (its own git repo, no remote ever); PROJECT.md (privacy model, scope, boundaries with other silos); STATE.md (phase, what works, open items: counts only, no figures); sources/ (raw documents: statements, letters, exports; never versioned); data/ (registries you edit: YAML or Markdown, de-identified); index/ (derived CSVs, written only by scripts); scripts/ + tests/ (every number comes from a script); docs/INBOX.md (to-do lines with pointers, never values); data/*.local.md (the only file mapping keys to real names and ids; ignored)
 
@@ -662,7 +735,7 @@ Files: <workspace>/<Silo>/ (its own git repo, no remote ever); PROJECT.md (priva
 4. Write the silo's `.gitignore`: `sources/**` (keep a README), `*.local.md`, and raw formats anywhere (pdf, images, zip, eml, csv exports).
 5. Add a row for the silo to my dashboard with counts only. Show me the tree and the first commit.
 
-## Step 20: Control exactly what can leave each silo
+### Step 22: Control exactly what can leave each silo
 Goal: Access in layers, each with a check that can fail: the machine, the repo, the files, the agent, the outputs.
 Files: <workspace>/.gitignore (ignore everything, allowlist projects: silos are never on the list); <Silo>/.gitignore; a silo-check script (one line per layer); hooks: block writes into a silo from sessions opened elsewhere
 
@@ -671,14 +744,14 @@ Files: <workspace>/.gitignore (ignore everything, allowlist projects: silos are 
 3. Add the silo-check line to the session digest. Add each silo's PROJECT.md to the protected-files list if the contract guard exists.
 4. Write the output rules (layer 6) into my global instructions as a proposal for me to paste, and exclude every silo from the environment snapshot explicitly.
 
-## Step 21: Pick which silos to have, from a proven list
+### Step 23: Pick which silos to have, from a proven list
 Goal: Suggested silos, what goes in each, and where one ends and the next begins.
 Files: one folder per silo, created when its first item arrives
 
 1. Show me this catalog and ask which silos I have real items for today. Build only those, one at a time, with the silo build step.
 2. For each one, write the boundary lines into its PROJECT.md: what it owns, what it hands to which other silo, and in what shape.
 
-## Step 22: See what is due across all my silos without exposing what is in them
+### Step 24: See what is due across all my silos without exposing what is in them
 Goal: Silos stay sealed, but each can raise to-do lines and due dates that the rest of the environment reads.
 Files: <Silo>/docs/INBOX.md (one line shape everywhere); Household/scripts/registry.py (read by email triage); Household/scripts/cycles.py; Household/scripts/commitments.py
 
@@ -686,7 +759,7 @@ Files: <Silo>/docs/INBOX.md (one line shape everywhere); Household/scripts/regis
 2. Write `registry.py domains` in the household silo and point email triage at it, if both exist.
 3. Write `cycles.py` with a dry run and `--apply`, and `commitments.py` that prints past due / today / 48 h across silos. Dry-run both and show me.
 
-## Step 23: Run jobs on a schedule while I am away
+### Step 25: Run jobs on a schedule while I am away
 Goal: Unattended tasks with self-contained prompts: weekly triage, audits, PR summaries.
 Files: scheduled tasks (Claude app scheduled-tasks tool; one prompt each); <workspace>/ai-env/routines-status.js (optional: did each run produce its file?)
 
@@ -694,7 +767,7 @@ Files: scheduled tasks (Claude app scheduled-tasks tool; one prompt each); <work
 2. Show me the output file of that run. Only then call it live.
 3. Optional: a small status script that lists each task's last output file and its age.
 
-## Step 24: Have a planned daily hour instead of "what should I do?"
+### Step 26: Have a planned daily hour instead of "what should I do?"
 Goal: Sessions start from a profile: a time budget, inputs, a gate that sends you to chores when something is due, and a close that records the run.
 Files: <workspace>/ai-env/routines/DEFAULT (default profile name); routines/profiles/<name>.md; routines/sources.json (inputs + last good check); routines/runs/YYYY-MM-DD.md; ~/.claude/skills/daily/SKILL.md
 
@@ -702,14 +775,14 @@ Files: <workspace>/ai-env/routines/DEFAULT (default profile name); routines/prof
 2. Write the `/daily` skill to run that profile. Print the default profile first in the session digest if it exists.
 3. Run it once now. Write the run record and show it to me.
 
-## Step 25: Keep the setup from going stale
+### Step 27: Keep the setup from going stale
 Goal: A weekly audit of every config file for staleness and drift, and a weekly status note on whether jobs really ran.
 Files: ~/.claude/skills/ai-housekeeping/SKILL.md; a weekly scheduled task that runs it
 
 1. Write the `ai-housekeeping` skill with the checks above, limited to the sections I built.
 2. Schedule it weekly. Run it once now, attended, and show me the fix list.
 
-## Step 26: Have Claude learn how I think and decide
+### Step 28: Have Claude learn how I think and decide
 Goal: A private notes vault describing how you work, with every claim marked stated or inferred, and changes entering only as proposals you accept.
 Files: <workspace>/<vault>/ (its own local git repo; an Obsidian vault works well); vault index file (router: which note answers which question); a ledger of entries in state `proposal` or `fact`
 
@@ -717,12 +790,18 @@ Files: <workspace>/<vault>/ (its own local git repo; an Obsidian vault works wel
 2. Propose 3 entries about how I work from this build session, each marked `[stated]` with the quote or `[inferred]`. I accept or reject each.
 3. Add a pointer to the vault index in my global instructions (as a proposal for me to paste).
 
-## Step 27: Get coached on my own habits over time
+### Step 29: Get coached on my own habits over time
 Goal: A short queue of habits you want to build. Session close scores your messages against it; a reflect skill reviews patterns weekly.
 Files: ~/.claude/coaching/QUEUE.md (under 6 KB: active / maintained / queued items); ~/.claude/skills/reflect/SKILL.md
 
 1. Ask me for 1 or 2 habits I want to work on. Write `QUEUE.md` with them as active items.
 2. Add the scoring step to `/end-session`. Write a short `/reflect` skill.
 
-When all steps are done, show me a one-screen map of what we built and where each file lives.
+## Phase 2: Verify
+Re-run every step's check from a fresh session (hooks only load at session start). Print one row per step:
+step · check · result (ok / FAIL / CHECK BROKEN) · evidence (a file path, a line of output). A check you could not run is CHECK BROKEN, never ok.
+
+## Phase 3: Report
+One screen: what was built and where each file lives, what was skipped or failed and why, what I still have to do myself
+(secrets, connector grants, PINs), and the restore path for anything that was replaced (the backup folder).
 ```

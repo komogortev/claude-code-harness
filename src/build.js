@@ -25,24 +25,40 @@ function dependents(id, all) {
   while (grew) { grew = false; for (const s of all) if (!out.has(s.id) && (s.needs || []).some(n => out.has(n))) { out.add(s.id); grew = true } }
   out.delete(id); return [...out]
 }
-const HEADER = `You are helping me build a personal Claude Code environment, one section at a time.
+const HEADER = `You are helping me build a personal Claude Code environment from the sections I picked.
+My machine may already have some of it. So the build runs in four phases, and you stop where a phase says STOP.
 
 Ground rules for the whole build:
-- Build one step per turn. After each step, show me what you created, run its check, and wait for me to say "next".
+- Phase 1 builds one step per turn. After each step, show me what you created, run its check, and wait for "next".
 - Never skip a check. Every script gets a --selftest with one case that must FAIL, run before the real run.
-- Ask me before anything outward-facing (sending, pushing, publishing) or irreversible (deleting).
+- Ask me before anything outward-facing (sending, pushing, publishing) or irreversible (deleting, overwriting).
 - Anything that must happen every time goes in a hook or script, not in a note.
 - Keep my private data out of every git repo. Use absolute dates (YYYY-MM-DD) in every file.
 - If a step depends on a section I did not pick, skip that part and say so in one line.`
+const PHASE0 = `## Phase 0: Probe (read-only), then STOP
+1. Ask my operating system and shell. Write every command for that shell from now on.
+2. Read, change nothing: ~/.claude/ (CLAUDE.md, settings.json hooks, skills/, rules/, scheduled tasks), my workspace
+   CLAUDE.md and .claude/ (settings, hooks, agents), my memory folder, connected connectors, and git status + remotes of each repo.
+3. For every step below, print one row: step · what already exists · proposal (create / merge / replace / skip) · risk.
+   Merge is the default where something exists: never replace a file I wrote without showing me the diff.
+4. Back up every file a "merge" or "replace" would touch to ~/.claude/backup-<date>/ (copy, not move).
+5. STOP. Wait for me to approve rows by number. Phase 1 applies only approved rows.`
+const PHASE23 = `## Phase 2: Verify
+Re-run every step's check from a fresh session (hooks only load at session start). Print one row per step:
+step · check · result (ok / FAIL / CHECK BROKEN) · evidence (a file path, a line of output). A check you could not run is CHECK BROKEN, never ok.
+
+## Phase 3: Report
+One screen: what was built and where each file lives, what was skipped or failed and why, what I still have to do myself
+(secrets, connector grants, PINs), and the restore path for anything that was replaced (the backup folder).`
 function assemble(ids, all) {
   const map = Object.fromEntries(all.map(s => [s.id, s]))
-  const parts = [HEADER, '', 'Sections I picked, in build order: ' + ids.map(id => map[id].intent).join(' · ') + '.']
+  const parts = [HEADER, '', 'Sections I picked, in build order: ' + ids.map(id => map[id].intent).join(' · ') + '.', '', PHASE0, '', '## Phase 1: Apply (approved rows only)']
   ids.forEach((id, i) => {
     const s = map[id]
-    parts.push('', `## Step ${i + 1}: ${s.intent}`, `Goal: ${s.purpose}`, `Files: ${s.files.join('; ')}`, '')
+    parts.push('', `### Step ${i + 1}: ${s.intent}`, `Goal: ${s.purpose}`, `Files: ${s.files.join('; ')}`, '')
     s.step.forEach((t, j) => parts.push(`${j + 1}. ${t}`))
   })
-  parts.push('', 'When all steps are done, show me a one-screen map of what we built and where each file lives.')
+  parts.push('', PHASE23)
   return parts.join('\n')
 }
 
@@ -87,7 +103,7 @@ fs.writeFileSync(path.join(OUT, 'full-snapshot.md'), md.join('\n'))
 const data = JSON.stringify({ groups, sections }).replace(/</g, '\\u003c')
 const fn = [closure, dependents, assemble].map(f => f.toString()).join('\n')
 const html = fs.readFileSync(path.join(__dirname, 'page.html'), 'utf8')
-  .replace('/*DATA*/', () => `const KIT=${data};\nconst HEADER=${JSON.stringify(HEADER)};\n${fn}`)
+  .replace('/*DATA*/', () => `const KIT=${data};\nconst HEADER=${JSON.stringify(HEADER)};\nconst PHASE0=${JSON.stringify(PHASE0)};\nconst PHASE23=${JSON.stringify(PHASE23)};\n${fn}`)
 // ---------- standalone site (GitHub Pages): same page, with the document skeleton the Artifact host adds ----------
 const SITE = OUT
 fs.writeFileSync(path.join(SITE, 'index.html'),
