@@ -316,6 +316,92 @@ Mail is outside input. Money mail, renewals and official notices become INBOX li
 - Correction intake: paste one mislabelled row with a word of meaning; it fixes the label, the rule and the routing in one pass.
 - Institution "welcome" or "getting started" mail = an action (finish setup), not a promo.
 
+## Private silos
+
+### Keep a private area of my life in its own locked-down silo
+
+`silo-build` · useful · needs: foundation, orientation
+
+A silo is a separate local repo for one private domain (money, health, home). Claude can read and organize it. Its data never leaves the machine, and you act on it yourself.
+
+**Files**
+- <workspace>/<Silo>/ (its own git repo, no remote ever)
+- PROJECT.md (privacy model, scope, boundaries with other silos)
+- STATE.md (phase, what works, open items: counts only, no figures)
+- sources/ (raw documents: statements, letters, exports; never versioned)
+- data/ (registries you edit: YAML or Markdown, de-identified)
+- index/ (derived CSVs, written only by scripts)
+- scripts/ + tests/ (every number comes from a script)
+- docs/INBOX.md (to-do lines with pointers, never values)
+- data/*.local.md (the only file mapping keys to real names and ids; ignored)
+
+**How it works**
+- Raw in, derived out: raw sources stay ignored and re-downloadable. Only de-identified, derived data is tracked.
+- People and accounts are keys (`P1`, `acct_a`) in every tracked file. One ignored local file maps keys to real names.
+- Ids are masked to the last 4 characters wherever they appear in tracked files.
+- Figures are printed by scripts when asked, never written into notes or docs.
+- Claude reads and organizes. It never pays, transfers, trades, sends or contacts anyone from a silo.
+- Open a silo when its first real item arrives, not before.
+
+### Control exactly what can leave each silo
+
+`silo-layers` · useful · needs: silo-build, versioning
+
+Access in layers, each with a check that can fail: the machine, the repo, the files, the agent, the outputs.
+
+**Files**
+- <workspace>/.gitignore (ignore everything, allowlist projects: silos are never on the list)
+- <Silo>/.gitignore
+- a silo-check script (one line per layer)
+- hooks: block writes into a silo from sessions opened elsewhere
+
+**How it works**
+- Layer 1, machine: no remote on any silo. The check lists every silo's remotes and must print none.
+- Layer 2, parent repo: if your workspace repo has a remote, it ignores everything and allowlists projects. `git check-ignore -v <Silo>/` must name the ignore rule.
+- Layer 3, files: raw sources and the key file are ignored. A planted `sources/test.pdf` must not show in `git status`.
+- Layer 4, tracked content: a leak check scans tracked files for full-length account numbers, emails, and names from the key file. Must be 0; one planted line must be caught.
+- Layer 5, agent: connectors are read-only for silo work. You download statements yourself; Claude never drives a bank or portal session. Each send to a provider is your decision.
+- Layer 6, outputs: what leaves a silo is counts, due dates and pointers. The dashboard, memory, notes vault, daily overview and environment snapshot never hold figures, names or diagnoses.
+- Layer 7, sessions: a session opened in another repo cannot write into a silo. Work in a silo from a session opened in it.
+- Contracts: each silo's privacy model is a protected file, like your rules files.
+
+### Pick which silos to have, from a proven list
+
+`silo-catalog` · useful · needs: silo-build
+
+Suggested silos, what goes in each, and where one ends and the next begins.
+
+**Files**
+- one folder per silo, created when its first item arrives
+
+**How it works**
+- **Household**: registry of the institutions and services you deal with (kind, sender domains, never-noise flag) · yearly cycles (tires, insurance shopping, inspections) that raise to-dos when their window opens · a commitments report of what is due today and past due.
+- **Finances**: statements → one de-identified transaction ledger → categories, recurring charges, subscriptions, cash flow · scheduled checks (enough funds before a debit date, annual plan checks) · gross charges are not spending, and a market mark is not cash.
+- **Medical**: an index of visits, claims and documents per person key · claim content stays here, the reimbursement becomes one line in Finances · a packet for a provider is sent only by you.
+- **Career**: applications, contacts by role, documents · outward actions (apply, message, accept) are always yours.
+- **Digital**: accounts, renewals, recovery contacts, 2FA devices · renew only what an active project needs.
+- **Family / kids**: school, activities, forms with deadlines · mail about a child is never noise.
+- Boundary rule: each kind of data has one silo that owns it. Others hold its id, never a copy.
+
+### See what is due across all my silos without exposing what is in them
+
+`silo-links` · advanced · needs: silo-layers, silo-catalog, intake
+
+Silos stay sealed, but each can raise to-do lines and due dates that the rest of the environment reads.
+
+**Files**
+- <Silo>/docs/INBOX.md (one line shape everywhere)
+- Household/scripts/registry.py (read by email triage)
+- Household/scripts/cycles.py
+- Household/scripts/commitments.py
+
+**How it works**
+- Every silo writes the same INBOX line shape. The digest counts open lines per silo and shows the oldest date.
+- Email triage reads the household registry (domains only) to keep institution mail out of the noise label.
+- Yearly cycles raise an INBOX line when their lead window opens; a `cycle: <id>/<year>` tag stops duplicates.
+- The commitments report merges every silo's due lines with calendar items: past due first, then today, then 48 h.
+- The daily overview shows neutral due-date lines from silos ("insurance renewal due 03-14"), never the amount or the letter.
+
 ## Routines and automation
 
 ### Run jobs on a schedule while I am away
@@ -419,7 +505,7 @@ Ground rules for the whole build:
 - Keep my private data out of every git repo. Use absolute dates (YYYY-MM-DD) in every file.
 - If a step depends on a section I did not pick, skip that part and say so in one line.
 
-Sections I picked, in build order: Set up the base everything else builds on · Tell Claude how I work and when to ask me · Keep one main thread and push side tasks into their own sessions · Have Claude remember things across sessions · Start every session knowing where my projects stand · Pull the right project's status into each request automatically · Turn my notes and what I did today into project updates · Stop Claude from repeating the same mistake · Stop Claude from editing my rules files · Keep a history of my AI setup and restore any file · Block the end of a turn when my code does not typecheck or tests fail · Warn me when a file grows too big · Let Claude see what a code change affects across repos · Get a second opinion on my code before I commit · Commit and close sessions the same way every time · Have Claude review my pull requests on GitHub · Sort my email weekly without any risk to it · Turn email into to-dos in the right project · Run jobs on a schedule while I am away · Have a planned daily hour instead of "what should I do?" · Keep the setup from going stale · Have Claude learn how I think and decide · Get coached on my own habits over time.
+Sections I picked, in build order: Set up the base everything else builds on · Tell Claude how I work and when to ask me · Keep one main thread and push side tasks into their own sessions · Have Claude remember things across sessions · Start every session knowing where my projects stand · Pull the right project's status into each request automatically · Turn my notes and what I did today into project updates · Stop Claude from repeating the same mistake · Stop Claude from editing my rules files · Keep a history of my AI setup and restore any file · Block the end of a turn when my code does not typecheck or tests fail · Warn me when a file grows too big · Let Claude see what a code change affects across repos · Get a second opinion on my code before I commit · Commit and close sessions the same way every time · Have Claude review my pull requests on GitHub · Sort my email weekly without any risk to it · Turn email into to-dos in the right project · Keep a private area of my life in its own locked-down silo · Control exactly what can leave each silo · Pick which silos to have, from a proven list · See what is due across all my silos without exposing what is in them · Run jobs on a schedule while I am away · Have a planned daily hour instead of "what should I do?" · Keep the setup from going stale · Have Claude learn how I think and decide · Get coached on my own habits over time.
 
 ## Step 1: Set up the base everything else builds on
 Goal: One workspace folder, your shell, and the ground rules every later step follows.
@@ -566,7 +652,41 @@ Files: a registry file of institutions you have accounts with (local, private); 
 2. Add a routing table to the triage skill: which mail goes to which project's INBOX, in the INBOX line shape.
 3. Add the correction-intake rule. Run once and show me the INBOX lines it would add before writing them.
 
-## Step 19: Run jobs on a schedule while I am away
+## Step 19: Keep a private area of my life in its own locked-down silo
+Goal: A silo is a separate local repo for one private domain (money, health, home). Claude can read and organize it. Its data never leaves the machine, and you act on it yourself.
+Files: <workspace>/<Silo>/ (its own git repo, no remote ever); PROJECT.md (privacy model, scope, boundaries with other silos); STATE.md (phase, what works, open items: counts only, no figures); sources/ (raw documents: statements, letters, exports; never versioned); data/ (registries you edit: YAML or Markdown, de-identified); index/ (derived CSVs, written only by scripts); scripts/ + tests/ (every number comes from a script); docs/INBOX.md (to-do lines with pointers, never values); data/*.local.md (the only file mapping keys to real names and ids; ignored)
+
+1. Ask which silo to build first (suggest from the silo catalog if I picked it). Create `<workspace>/<Silo>/` and `git init` it. Never add a remote.
+2. Write `PROJECT.md` with a "Privacy model (non-negotiable)" section: local-only, raw ignored, keys not names, masked ids, no actions, what may leave the silo.
+3. Create `sources/`, `data/`, `index/`, `scripts/`, `tests/`, `docs/INBOX.md`, `STATE.md`, and `data/people.local.md` (ignored) as the only key-to-name map.
+4. Write the silo's `.gitignore`: `sources/**` (keep a README), `*.local.md`, and raw formats anywhere (pdf, images, zip, eml, csv exports).
+5. Add a row for the silo to my dashboard with counts only. Show me the tree and the first commit.
+
+## Step 20: Control exactly what can leave each silo
+Goal: Access in layers, each with a check that can fail: the machine, the repo, the files, the agent, the outputs.
+Files: <workspace>/.gitignore (ignore everything, allowlist projects: silos are never on the list); <Silo>/.gitignore; a silo-check script (one line per layer); hooks: block writes into a silo from sessions opened elsewhere
+
+1. Write a `silo-check` script that runs layers 1 to 4 for every silo and prints one line per layer: ok / LEAK / CHECK BROKEN.
+2. Known positives first: plant one raw file, one full-length id and one name in a temp copy; show each layer catching it. Then run it for real.
+3. Add the silo-check line to the session digest. Add each silo's PROJECT.md to the protected-files list if the contract guard exists.
+4. Write the output rules (layer 6) into my global instructions as a proposal for me to paste, and exclude every silo from the environment snapshot explicitly.
+
+## Step 21: Pick which silos to have, from a proven list
+Goal: Suggested silos, what goes in each, and where one ends and the next begins.
+Files: one folder per silo, created when its first item arrives
+
+1. Show me this catalog and ask which silos I have real items for today. Build only those, one at a time, with the silo build step.
+2. For each one, write the boundary lines into its PROJECT.md: what it owns, what it hands to which other silo, and in what shape.
+
+## Step 22: See what is due across all my silos without exposing what is in them
+Goal: Silos stay sealed, but each can raise to-do lines and due dates that the rest of the environment reads.
+Files: <Silo>/docs/INBOX.md (one line shape everywhere); Household/scripts/registry.py (read by email triage); Household/scripts/cycles.py; Household/scripts/commitments.py
+
+1. Make sure every silo's INBOX uses the shared line shape. Extend the digest to count open lines per silo.
+2. Write `registry.py domains` in the household silo and point email triage at it, if both exist.
+3. Write `cycles.py` with a dry run and `--apply`, and `commitments.py` that prints past due / today / 48 h across silos. Dry-run both and show me.
+
+## Step 23: Run jobs on a schedule while I am away
 Goal: Unattended tasks with self-contained prompts: weekly triage, audits, PR summaries.
 Files: scheduled tasks (Claude app scheduled-tasks tool; one prompt each); <workspace>/ai-env/routines-status.js (optional: did each run produce its file?)
 
@@ -574,7 +694,7 @@ Files: scheduled tasks (Claude app scheduled-tasks tool; one prompt each); <work
 2. Show me the output file of that run. Only then call it live.
 3. Optional: a small status script that lists each task's last output file and its age.
 
-## Step 20: Have a planned daily hour instead of "what should I do?"
+## Step 24: Have a planned daily hour instead of "what should I do?"
 Goal: Sessions start from a profile: a time budget, inputs, a gate that sends you to chores when something is due, and a close that records the run.
 Files: <workspace>/ai-env/routines/DEFAULT (default profile name); routines/profiles/<name>.md; routines/sources.json (inputs + last good check); routines/runs/YYYY-MM-DD.md; ~/.claude/skills/daily/SKILL.md
 
@@ -582,14 +702,14 @@ Files: <workspace>/ai-env/routines/DEFAULT (default profile name); routines/prof
 2. Write the `/daily` skill to run that profile. Print the default profile first in the session digest if it exists.
 3. Run it once now. Write the run record and show it to me.
 
-## Step 21: Keep the setup from going stale
+## Step 25: Keep the setup from going stale
 Goal: A weekly audit of every config file for staleness and drift, and a weekly status note on whether jobs really ran.
 Files: ~/.claude/skills/ai-housekeeping/SKILL.md; a weekly scheduled task that runs it
 
 1. Write the `ai-housekeeping` skill with the checks above, limited to the sections I built.
 2. Schedule it weekly. Run it once now, attended, and show me the fix list.
 
-## Step 22: Have Claude learn how I think and decide
+## Step 26: Have Claude learn how I think and decide
 Goal: A private notes vault describing how you work, with every claim marked stated or inferred, and changes entering only as proposals you accept.
 Files: <workspace>/<vault>/ (its own local git repo; an Obsidian vault works well); vault index file (router: which note answers which question); a ledger of entries in state `proposal` or `fact`
 
@@ -597,7 +717,7 @@ Files: <workspace>/<vault>/ (its own local git repo; an Obsidian vault works wel
 2. Propose 3 entries about how I work from this build session, each marked `[stated]` with the quote or `[inferred]`. I accept or reject each.
 3. Add a pointer to the vault index in my global instructions (as a proposal for me to paste).
 
-## Step 23: Get coached on my own habits over time
+## Step 27: Get coached on my own habits over time
 Goal: A short queue of habits you want to build. Session close scores your messages against it; a reflect skill reviews patterns weekly.
 Files: ~/.claude/coaching/QUEUE.md (under 6 KB: active / maintained / queued items); ~/.claude/skills/reflect/SKILL.md
 
