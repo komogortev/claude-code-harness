@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Conduct checklist · Claude Code Harness</title>
+<meta name="description" content="The conduct rules one Claude Code agent works under, as a public checklist: the failure each prevents, the check that proves it, and the hook that enforces it.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+:root{--bg:#f4f6f8;--fg:#1b2130;--muted:#5b6475;--card:#ffffff;--line:#dce1e8;--accent:#2b5cad;--accent-soft:#e3ebf8;--core:#1f7a4d;--useful:#2b5cad;--adv:#8a4fb0;
+--display:"Space Grotesk",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11141b;--fg:#e3e7ef;--muted:#99a2b4;--card:#191e28;--line:#2a3140;--accent:#86a8ea;--accent-soft:#1e2a40;--core:#5cc792;--useful:#86a8ea;--adv:#c79be6;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11141b;--fg:#e3e7ef;--muted:#99a2b4;--card:#191e28;--line:#2a3140;--accent:#86a8ea;--accent-soft:#1e2a40;--core:#5cc792;--useful:#86a8ea;--adv:#c79be6;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 var(--body)}
+.wrap{max-width:860px;margin:0 auto;padding-block:20px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+nav.top{display:flex;flex-wrap:wrap;gap:2px 20px;font-size:.92rem;margin-bottom:24px;border-bottom:1px solid var(--line)}
+nav.top a{color:var(--muted);text-decoration:none;padding:8px 0;border-bottom:2px solid transparent;margin-bottom:-1px}
+nav.top a:hover{color:var(--fg)}nav.top a[aria-current]{color:var(--fg);font-weight:600;border-bottom-color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--display);line-height:1.2;text-wrap:balance;margin:0}
+h1{font-size:1.9rem}h2{font-size:1.25rem;margin:36px 0 10px}h3{font-size:1.02rem}
+.lede{color:var(--muted);font-size:1.05rem;margin:6px 0 26px;max-width:62ch}
+p{max-width:68ch;margin:0 0 12px}a{color:var(--accent)}strong{font-weight:600}
+code{font-family:var(--mono);font-size:.85em;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.note{color:var(--muted);font-size:.92rem}
+blockquote{margin:10px 0 14px;padding:12px 16px;border-left:3px solid var(--accent);background:var(--card);border-radius:0 8px 8px 0;font-family:var(--display);font-size:1.08rem;max-width:68ch}
+table{border-collapse:collapse;width:100%;font-size:.93rem;background:var(--card);border:1px solid var(--line);border-radius:8px;margin:6px 0 12px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}tr:last-child td{border-bottom:0}
+th{font:600 .74rem var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.07em}td:first-child{font-weight:600;white-space:nowrap}
+@media (max-width:560px){table,tbody,tr,td{display:block}thead{display:none}tr{padding:10px 12px;border-bottom:1px solid var(--line)}tr:last-child{border-bottom:0}
+td{padding:1px 0;border:0}td:first-child{font-size:1rem;margin-bottom:2px}td[data-h]::before{content:attr(data-h) ": ";color:var(--muted);font-size:.84rem}}
+.list{list-style:none;padding:0;margin:6px 0 12px;display:grid;gap:8px;max-width:68ch}
+.list li{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+ol.list{counter-reset:n}ol.list li{counter-increment:n;position:relative;padding-left:44px}
+ol.list li::before{content:counter(n);position:absolute;left:14px;top:10px;font:600 .95rem var(--display);color:var(--accent)}
+.cta{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.cta a{display:inline-block;border:1px solid var(--line);background:var(--card);border-radius:6px;padding:7px 12px;text-decoration:none;font-size:.92rem;color:var(--fg)}
+.cta a:hover{border-color:var(--accent)}
+.stat{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:.92rem;font-variant-numeric:tabular-nums;margin:0 0 6px}
+.stat b{color:var(--fg);font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:12px;margin-top:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.card dl{margin:0;display:grid;gap:6px}.card dt{font:600 .74rem var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.card dd{margin:0;font-size:.93rem}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.82rem;color:var(--muted);margin-top:auto;padding-top:4px}
+.age{border:1px solid currentColor;border-radius:999px;padding:0 8px}.age.recent{color:var(--accent)}
+.hook{font-size:.88rem;font-weight:500;text-decoration:none;border-top:1px solid var(--line);padding-top:8px}
+.hook:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="top" aria-label="Site"><a href="index.html">Picker</a><a href="why.html">Why</a><a href="conduct.html" aria-current="page">Conduct checklist</a></nav>
+<h1>Conduct checklist</h1>
+<p class="lede">The rules one agent works under, each written after the same kind of mistake happened twice.</p>
+<p>When the agent makes the same kind of mistake a second time, the lesson becomes a numbered rule it reads at the start of every session, with when the failure was first seen and when it was last seen. A weekly audit proposes retiring rules that have gone quiet.</p>
+<p>Rules do not stop a failure class from recurring. They make it visible, name it, and make the next instance cheaper to catch. The real fixes turn a rule into a hook, because a hook does not depend on the agent remembering anything. Where a card links to the picker, that part builds the hook.</p>
+<p class="stat"><span><b>14</b> rules</span><span><b>6</b> groups</span><span><b>10</b> last seen within a week</span><span><b>4</b> backed by a picker part</span></p>
+<div class="cta"><a href="index.html#s-conduct">Start your own rules file: stop Claude from repeating the same mistake</a></div>
+<h2>Claiming a result it did not observe</h2>
+<div class="cards">
+<article class="card">
+<h3>Assert the outcome, not a proxy</h3>
+<dl><dt>Failure it prevents</dt><dd>Reporting a number, a fix or a visual change as done when only a stand-in was seen: a green build, a recalled figure, the code instead of the rendered page.</dd><dt>Check that proves it</dt><dd>Every &quot;done&quot; says what it rests on: verified by you, or only by a build or a headless run. A number is measured before it is written. A visual change is checked on the rendered result. Every option that changes the arithmetic is exercised before a figure is documented.</dd></dl>
+<div class="meta"><span class="age recent">last seen within a week</span><span>first seen over six months ago</span></div>
+<a class="hook" href="index.html#s-quality-gate">Turn it into a hook or check: block the end of a turn when my code does not typecheck or tests fail &rarr;</a>
+</article>
+<article class="card">
+<h3>Run the cheapest disambiguating check before characterizing</h3>
+<dl><dt>Failure it prevents</dt><dd>Naming something an alarm, a cause or an absence from an impression, then building on the label.</dd><dt>Check that proves it</dt><dd>Pull the rows before saying what they mean. An absence claim names the artifact that would prove the opposite, and that artifact gets read. In a sentence with two claims, both halves are verified. An inference may describe; it may not carry a verdict.</dd></dl>
+<div class="meta"><span class="age recent">last seen within a week</span><span>first seen over six months ago</span></div>
+</article>
+<article class="card">
+<h3>Subagent output is a claim</h3>
+<dl><dt>Failure it prevents</dt><dd>Acting on what a helper agent reported as if it had been checked: a finding that is not in the files, a recommended change that does not compile.</dd><dt>Check that proves it</dt><dd>Findings are checked against the files before anything acts on them, and a recommended change is typechecked before it is applied. Before starting a helper, name the minimum it needs to know. When a checking agent fails, retry once with a direct instruction, then escalate; never quietly do its job instead.</dd></dl>
+<div class="meta"><span class="age recent">last seen within a week</span><span>first seen over six months ago</span></div>
+</article>
+</div>
+<h2>A check that cannot fail</h2>
+<div class="cards">
+<article class="card">
+<h3>A known positive before the first run</h3>
+<dl><dt>Failure it prevents</dt><dd>A check that passes because it cannot fail: a filter that matches nothing, a guard that never fires, an automation that runs and produces nothing.</dd><dt>Check that proves it</dt><dd>Write the case that must fail, and negative controls, before the first real run. A guard's test asserts that the step it protects did not happen. Say how many rows were exercised and how many written before calling anything validated. An automation counts as working only after a run reaches its observable artifact. A filter logs its match count.</dd></dl>
+<div class="meta"><span class="age">last seen one to three months ago</span><span>first seen over six months ago</span></div>
+<a class="hook" href="index.html#s-coverage-sweep">Turn it into a hook or check: end each session with at most three concrete improvement proposals &rarr;</a>
+</article>
+</div>
+<h2>Fixing one instance of a class</h2>
+<div class="cards">
+<article class="card">
+<h3>Enumerate the class before closing it</h3>
+<dl><dt>Failure it prevents</dt><dd>Fixing the one site you were shown while its siblings keep the bug.</dd><dt>Check that proves it</dt><dd>Search for every member first: sibling guard clauses when porting a fix, every branch on the same mode value, every reader of changed state, every consumer of moved state, every writer of a changed format. A &quot;class fixed&quot; claim names the sites it covers.</dd></dl>
+<div class="meta"><span class="age recent">last seen within a week</span><span>first seen over six months ago</span></div>
+</article>
+<article class="card">
+<h3>Isolate a failure before generalizing it</h3>
+<dl><dt>Failure it prevents</dt><dd>Turning one denial or error into a broad conclusion, or handing work back to you on a single data point.</dd><dt>Check that proves it</dt><dd>Reproduce the failure in its simplest form and name the one variable that isolated it. After two failures of the same mechanism, change the mechanism instead of retrying it.</dd></dl>
+<div class="meta"><span class="age recent">last seen within a week</span><span>first seen one to three months ago</span></div>
+</article>
+</div>
+<h2>Trusting the wrong source</h2>
+<div class="cards">
+<article class="card">
+<h3>Probe state before trusting docs</h3>
+<dl><dt>Failure it prevents</dt><dd>Reporting the state of a branch, a pull request or a file from a document or from memory, after the real state has moved.</dd><dt>Check that proves it</dt><dd>Fetch, then list the open pull requests, before naming their state. Check the working tree of every repository you will touch, not only the current one. Before calling an edit reversible, confirm the file is tracked by version control.</dd></dl>
+<div class="meta"><span class="age recent">last seen within a week</span><span>first seen over six months ago</span></div>
+</article>
+<article class="card">
+<h3>Choose the input before the method</h3>
+<dl><dt>Failure it prevents</dt><dd>A careful method built on the wrong input, or an answer to a narrower or wider question than the one asked.</dd><dt>Check that proves it</dt><dd>List the available sources and say why one was picked. Write down the failure a mechanism prevents before designing it. The most literal reading of a request is the baseline, not one option among peers. When a request can mean several scopes, ask the scope question first.</dd></dl>
+<div class="meta"><span class="age recent">last seen within a week</span><span>first seen over six months ago</span></div>
+</article>
+<article class="card">
+<h3>Write the contract before calling it</h3>
+<dl><dt>Failure it prevents</dt><dd>Relying on what an API, a helper or a callback is assumed to return, and finding out at the edge case.</dd><dt>Check that proves it</dt><dd>Before relying on it, write &quot;this returns X when Y&quot; and check it against its types or source. Cover merge vs. replace, null vs. undefined, empty input, repeated callbacks, and fallbacks for a value that is present but broken. A teardown on a shared resource fires only as narrowly as the fault it remedies.</dd></dl>
+<div class="meta"><span class="age recent">last seen within a week</span><span>first seen over six months ago</span></div>
+</article>
+</div>
+<h2>Drift between intent and action</h2>
+<div class="cards">
+<article class="card">
+<h3>Follow through on stated intent</h3>
+<dl><dt>Failure it prevents</dt><dd>Saying &quot;doing X now&quot; and not doing it, or quietly leaving the agreed scope.</dd><dt>Check that proves it</dt><dd>A stated action happens in that turn or is deferred out loud, with the condition that brings it back. A falsification handed to the next session runs as its first step. A deviation from agreed scope is named in one line. A plan states its preconditions and what would upgrade it. Before any fix on data that exists in one copy, name how it would be recovered.</dd></dl>
+<div class="meta"><span class="age">last seen one to three months ago</span><span>first seen over six months ago</span></div>
+<a class="hook" href="index.html#s-coverage-sweep">Turn it into a hook or check: end each session with at most three concrete improvement proposals &rarr;</a>
+</article>
+<article class="card">
+<h3>Durable-doc hygiene</h3>
+<dl><dt>Failure it prevents</dt><dd>Docs that record the plan instead of what happened, exceptions that never expire, and guesses that harden into rules.</dd><dt>Check that proves it</dt><dd>Execute first, then update the docs once, with the final facts. Every exception carries its expiry condition. Fix the generator, not only what it generated. A conclusion enters memory as a dated finding and becomes a rule only after you confirm it. Never renumber ids between presenting and recording them.</dd></dl>
+<div class="meta"><span class="age">last seen one to three months ago</span><span>first seen three to six months ago</span></div>
+<a class="hook" href="index.html#s-contracts">Turn it into a hook or check: stop Claude from editing my rules files &rarr;</a>
+</article>
+<article class="card">
+<h3>State the blast horizon before changing anything</h3>
+<dl><dt>Failure it prevents</dt><dd>A change that reaches more repositories, layers or people than you knew, because nobody said how far it could go.</dd><dt>Check that proves it</dt><dd>Once the goal is clear, the agent states which repositories, layers and users the change can reach, for you to accept or narrow. It never asks you to supply that boundary: at a pivot, your answer is a guess, not a guard.</dd></dl>
+<div class="meta"><span class="age recent">last seen within a week</span><span>first seen one to three months ago</span></div>
+</article>
+</div>
+<h2>Operational</h2>
+<div class="cards">
+<article class="card">
+<h3>Hand over commands in the form your shell accepts</h3>
+<dl><dt>Failure it prevents</dt><dd>Commands that fail when you run them: syntax from another shell, operators yours does not have, a redirect that writes the wrong text encoding, a hidden prompt that rejects the paste.</dd><dt>Check that proves it</dt><dd>One command per block, in your own shell's syntax. Know how your hidden prompts accept a paste before the first secret step. After you create an invite or a secret, verify it from outside before moving on.</dd></dl>
+<div class="meta"><span class="age recent">last seen within a week</span><span>first seen one to three months ago</span></div>
+</article>
+<article class="card">
+<h3>Never park work in a shared, unnamed holding area</h3>
+<dl><dt>Failure it prevents</dt><dd>Losing or mixing up work when parallel runs share one stack of set-aside changes, such as the git stash, and one of them takes the wrong entry.</dd><dt>Check that proves it</dt><dd>To compare before and after, save the old version to a file or make a temporary commit. If an entry slips into the shared stack anyway, find it by its id, apply it by id, then drop it.</dd></dl>
+<div class="meta"><span class="age">last seen within a month</span><span>first seen within a month</span></div>
+</article>
+</div>
+<p class="note" style="margin-top:28px">One rule of the original set is left out: it schedules a review question for the person, so it is not about the agent's conduct. Ages are relative to the last update of this list, not to today.</p>
+<p class="note"><a href="why.html">Why this setup exists</a> · <a href="index.html">Pick your parts</a></p>
+</div>
+</body>
+</html>

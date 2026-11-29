@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Why an agent over your own records · Claude Code Harness</title>
+<meta name="description" content="Why put an agent over your own records instead of being the integration layer between apps: three tiers, four always-ask classes, and where apps still win.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+:root{--bg:#f4f6f8;--fg:#1b2130;--muted:#5b6475;--card:#ffffff;--line:#dce1e8;--accent:#2b5cad;--accent-soft:#e3ebf8;--core:#1f7a4d;--useful:#2b5cad;--adv:#8a4fb0;
+--display:"Space Grotesk",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11141b;--fg:#e3e7ef;--muted:#99a2b4;--card:#191e28;--line:#2a3140;--accent:#86a8ea;--accent-soft:#1e2a40;--core:#5cc792;--useful:#86a8ea;--adv:#c79be6;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11141b;--fg:#e3e7ef;--muted:#99a2b4;--card:#191e28;--line:#2a3140;--accent:#86a8ea;--accent-soft:#1e2a40;--core:#5cc792;--useful:#86a8ea;--adv:#c79be6;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 var(--body)}
+.wrap{max-width:860px;margin:0 auto;padding-block:20px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+nav.top{display:flex;flex-wrap:wrap;gap:2px 20px;font-size:.92rem;margin-bottom:24px;border-bottom:1px solid var(--line)}
+nav.top a{color:var(--muted);text-decoration:none;padding:8px 0;border-bottom:2px solid transparent;margin-bottom:-1px}
+nav.top a:hover{color:var(--fg)}nav.top a[aria-current]{color:var(--fg);font-weight:600;border-bottom-color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--display);line-height:1.2;text-wrap:balance;margin:0}
+h1{font-size:1.9rem}h2{font-size:1.25rem;margin:36px 0 10px}h3{font-size:1.02rem}
+.lede{color:var(--muted);font-size:1.05rem;margin:6px 0 26px;max-width:62ch}
+p{max-width:68ch;margin:0 0 12px}a{color:var(--accent)}strong{font-weight:600}
+code{font-family:var(--mono);font-size:.85em;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.note{color:var(--muted);font-size:.92rem}
+blockquote{margin:10px 0 14px;padding:12px 16px;border-left:3px solid var(--accent);background:var(--card);border-radius:0 8px 8px 0;font-family:var(--display);font-size:1.08rem;max-width:68ch}
+table{border-collapse:collapse;width:100%;font-size:.93rem;background:var(--card);border:1px solid var(--line);border-radius:8px;margin:6px 0 12px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}tr:last-child td{border-bottom:0}
+th{font:600 .74rem var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.07em}td:first-child{font-weight:600;white-space:nowrap}
+@media (max-width:560px){table,tbody,tr,td{display:block}thead{display:none}tr{padding:10px 12px;border-bottom:1px solid var(--line)}tr:last-child{border-bottom:0}
+td{padding:1px 0;border:0}td:first-child{font-size:1rem;margin-bottom:2px}td[data-h]::before{content:attr(data-h) ": ";color:var(--muted);font-size:.84rem}}
+.list{list-style:none;padding:0;margin:6px 0 12px;display:grid;gap:8px;max-width:68ch}
+.list li{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+ol.list{counter-reset:n}ol.list li{counter-increment:n;position:relative;padding-left:44px}
+ol.list li::before{content:counter(n);position:absolute;left:14px;top:10px;font:600 .95rem var(--display);color:var(--accent)}
+.cta{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.cta a{display:inline-block;border:1px solid var(--line);background:var(--card);border-radius:6px;padding:7px 12px;text-decoration:none;font-size:.92rem;color:var(--fg)}
+.cta a:hover{border-color:var(--accent)}
+.stat{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:.92rem;font-variant-numeric:tabular-nums;margin:0 0 6px}
+.stat b{color:var(--fg);font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:12px;margin-top:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.card dl{margin:0;display:grid;gap:6px}.card dt{font:600 .74rem var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.card dd{margin:0;font-size:.93rem}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.82rem;color:var(--muted);margin-top:auto;padding-top:4px}
+.age{border:1px solid currentColor;border-radius:999px;padding:0 8px}.age.recent{color:var(--accent)}
+.hook{font-size:.88rem;font-weight:500;text-decoration:none;border-top:1px solid var(--line);padding-top:8px}
+.hook:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="top" aria-label="Site"><a href="index.html">Picker</a><a href="why.html" aria-current="page">Why</a><a href="conduct.html">Conduct checklist</a></nav>
+<h1>Why an agent over your own records</h1>
+<p class="lede">How to stop being the integration layer of your own life, and what you have to stay.</p>
+<h2>The problem: you are the middleware</h2>
+<p>Count the systems an ordinary adult life runs on: a bank or two, a card, mail, a calendar, reminders, a notes app, a paper folder, a few portals for insurance, health and taxes. Each one is good at its own job. None of them knows about the others.</p>
+<p>So the person is the integration layer. You read the bill that came by mail, you check it against the bank, you put the due date in the calendar, you set a reminder, and you file the paper. Every app hands you a notification. None of them hands you a conclusion. The reconciliation, the cross-checking and the memory of what was decided last time all run in your head, and that is the part that fails when you are tired, busy or away.</p>
+<p>The usual promise of &quot;AI for your life&quot; is one more app: an assistant with its own store, its own connectors and its own idea of what your data is. That only moves the problem. Now there is one more silo to reconcile, and it holds your data under someone else's model.</p>
+<p>This kit takes the opposite route. You keep your own records, in a form you control: every domain of life admin is its own git repository on your own machine (a finances silo, a household silo, a medical silo), next to your projects. An agent works over those records. <strong>The agent does the integration. You keep the decisions.</strong></p>
+<p>Git is the audit trail: every change the agent makes is a diff you can read and undo. And anything that must happen every time is a hook or a script, never a note the agent is asked to remember.</p>
+<h2>Three tiers, per file</h2>
+<p>Inside every repository, each file sits in one of three security tiers:</p>
+<table><thead><tr><th scope="col">Tier</th><th scope="col">What it means</th><th scope="col">What sits there</th></tr></thead><tbody><tr><td>public</td><td data-h="What it means">tracked in a repo anyone can read</td><td data-h="What sits there">the kit, the code of public projects</td></tr><tr><td>private</td><td data-h="What it means">tracked in git, but the repo has no remote or only a private one</td><td data-h="What sits there">notes, ledgers, plans, state files</td></tr><tr><td>critical</td><td data-h="What it means">git-ignored, never in any commit</td><td data-h="What sits there">raw inputs (statements, scans), stores, secrets</td></tr></tbody></table>
+<p class="note">The tier is a property of the file, not of the repo. A private silo still has a critical layer underneath, and that layer is where raw paper goes.</p>
+<h2>P0: scaffolding, not custody</h2>
+<blockquote>We do not provide solutions, only scaffolding description of logical structures that support our intents.</blockquote>
+<p>The agent gets scaffolding: what the silos are, which tier each part sits in, which session may touch what, and which checks must pass. It does not get custody: no account access, no passwords, no standing authority to act on your behalf in the outside world. It works on your copies of your records, inside a structure you wrote down.</p>
+<h2>Four classes are always yours</h2>
+<p>The agent does the integration. You stay the approval layer and the reconciliation layer. Four classes are always put to you and never decided by the agent, however confident it is:</p>
+<ol class="list"><li><strong>Money movement</strong>: paying, transferring, buying.</li><li><strong>Career actions</strong>: applying, accepting, resigning, writing to an employer.</li><li><strong>Publishing anything outward</strong>: posts, pushes to a public repo, messages sent in your name.</li><li><strong>Irreversible deletes</strong>: anything you could not get back.</li></ol>
+<p>Analysis and drafting in all four stay allowed. The agent can reconcile a statement, draft an application or prepare a post. It cannot send, pay, publish or destroy. Outside those four, the rule is simple: if you could undo it yourself, unaided, in a few minutes, the agent decides. If it is irreversible or unclear, it asks.</p>
+<h2>Where apps still win</h2>
+<p>Some things the agent should never do, and the setup is built so that it cannot:</p>
+<ul class="list"><li><strong>Payments.</strong> Money movement is always yours. The agent can tell you a bill is due, reconcile it after you pay, and flag a mismatch. It never holds money and never presses pay.</li><li><strong>Bank statements.</strong> You download them yourself, from the bank's own site, and drop them into the critical layer of your finances silo. The agent never drives a bank or portal session. The bank's app is better at being the bank.</li><li><strong>Anything that needs credentials.</strong> Passwords, PINs, one-time codes, API secrets: you type them, at prompts the agent cannot see, into files you create. The agent never sees a secret in chat.</li><li><strong>Real-time and shared state.</strong> A calendar shared with other people, a messaging thread, a two-factor prompt. These belong to the systems built for them. The agent reads exports and leaves the real-time system alone.</li></ul>
+<p>The line is the same every time: the agent works on your records, after the fact, and outside apps keep custody of the things that need custody.</p>
+<h2>Build it</h2>
+<p>Each part opens in the picker, where it adds a step to your setup prompt.</p>
+<ul class="list"><li><a href="index.html#s-foundation">Set up the base everything else builds on</a><br><span class="note">the base: one folder, hooks over notes</span></li><li><a href="index.html#s-silo-layers">Control exactly what can leave each silo</a><br><span class="note">one silo with its three tiers</span></li><li><a href="index.html#s-contracts">Stop Claude from editing my rules files</a><br><span class="note">your rules files change only when you say so</span></li><li><a href="index.html#s-conduct">Stop Claude from repeating the same mistake</a><br><span class="note">a rule for every mistake made twice</span></li></ul>
+<p class="note">Next: <a href="conduct.html">the conduct checklist</a>, the rules the agent works under.</p>
+</div>
+</body>
+</html>

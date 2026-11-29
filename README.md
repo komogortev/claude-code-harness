@@ -5,7 +5,9 @@ step-by-step setup prompt you paste into Claude Code in your workspace folder.
 
 - Open the page: see the Pages link in this repo's About box.
 - Every section, its files and how it works, plus the full prompt: [full-snapshot.md](full-snapshot.md).
+- Why this setup exists: [why.html](why.html). The rules the agent works under, as a checklist: [conduct.html](conduct.html).
 
-Static page, no tracking. Your picks stay in your own browser.
+Static pages, no tracking. Your picks stay in your own browser.
 
-Edit `src/sections.js`, then run `node src/build.js` (or `--selftest`).
+Edit `src/sections.js`, `src/why.js` or `src/rules.js`, then run `node src/build.js` (or `--selftest`).
+Pass `--names <file>` with a private list of names, kept outside this repo, to fail the build if one reaches a page.

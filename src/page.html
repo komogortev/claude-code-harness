@@ -50,8 +50,14 @@ pre{margin:0;padding:14px;overflow:auto;white-space:pre-wrap;font:.78rem/1.55 va
 @media (max-width:900px){.mbar{display:flex;position:fixed;left:0;right:0;bottom:0;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border-top:1px solid var(--line);
 padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:5}}
 @media (prefers-reduced-motion:no-preference){.sec{transition:border-color .15s,background .15s}}
+nav.top{display:flex;flex-wrap:wrap;gap:2px 20px;font-size:.92rem;margin-bottom:20px;border-bottom:1px solid var(--line)}
+nav.top a{color:var(--muted);text-decoration:none;padding:8px 0;border-bottom:2px solid transparent;margin-bottom:-1px}
+nav.top a:hover{color:var(--fg)}nav.top a[aria-current]{color:var(--fg);font-weight:600;border-bottom-color:var(--accent)}
+nav.top a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sec.target{box-shadow:0 0 0 2px var(--accent)}
 </style>
 <div class="wrap">
+  <nav class="top" aria-label="Site"><a href="index.html" aria-current="page">Picker</a><a href="why.html">Why</a><a href="conduct.html">Conduct checklist</a></nav>
   <h1>Claude Code Harness</h1>
   <p class="lede">Every part of one person's Claude Code environment, listed by what you would want it for. Tick what you want. Your setup prompt updates as you go. Paste it into Claude Code in your workspace folder, and it builds one step at a time, checking each before moving on.</p>
   <p class="idea"><strong>The idea behind all of it:</strong> an instruction works only when the model remembers it, and a hook runs every time. Anything that must happen reliably moves into a hook, a script or a scheduled task.</p>
@@ -111,4 +117,7 @@ async function copy(e){const txt=document.getElementById("out").textContent;try{
 document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{notes={};picked=new Set();opts=b.dataset.preset==="all"?Object.fromEntries(S.filter(s=>s.options).map(s=>[s.id,s.options.map(o=>o.id)])):{};setPicked(PRESETS[b.dataset.preset])}));
 document.getElementById("copy").addEventListener("click",copy);document.getElementById("copy2").addEventListener("click",copy);
 opts=loadOpts();build();setPicked(load());
+function focusHash(){const el=location.hash.startsWith("#s-")&&document.getElementById(location.hash.slice(1));if(!el)return;
+  document.querySelectorAll(".sec.target").forEach(x=>x.classList.remove("target"));el.classList.add("target");const d=el.querySelector("details");if(d)d.open=true;el.scrollIntoView({block:"start"})}
+focusHash();addEventListener("hashchange",focusHash);
 </script>
