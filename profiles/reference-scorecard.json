@@ -1,0 +1,12 @@
+{
+ "days": 30,
+ "generated": "2026-12-09",
+ "sessions": 290,
+ "value": 0.78,
+ "completion": 0.99,
+ "autonomy": 0.51,
+ "outcome_rate": 0.83,
+ "over_ask_rate": 0.25,
+ "under_ask_rate": 0.013,
+ "rated_sessions": 8
+}

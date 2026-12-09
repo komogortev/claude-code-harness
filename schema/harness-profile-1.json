@@ -1,0 +1,1651 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "harness-profile/1",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "meta",
+  "factory",
+  "dimensions",
+  "layers",
+  "sections",
+  "counts",
+  "outcomes"
+ ],
+ "properties": {
+  "meta": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "schema",
+    "prompt_version",
+    "generated"
+   ],
+   "properties": {
+    "schema": {
+     "const": "harness-profile/1"
+    },
+    "prompt_version": {
+     "const": 1
+    },
+    "generated": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    }
+   }
+  },
+  "factory": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "agent",
+    "model_family",
+    "os"
+   ],
+   "properties": {
+    "agent": {
+     "enum": [
+      "claude-code",
+      "codex",
+      "cursor",
+      "other"
+     ]
+    },
+    "model_family": {
+     "enum": [
+      "opus",
+      "sonnet",
+      "haiku",
+      "fable",
+      "gpt",
+      "other"
+     ]
+    },
+    "os": {
+     "enum": [
+      "windows",
+      "mac",
+      "linux"
+     ]
+    }
+   }
+  },
+  "dimensions": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "D1",
+    "D2",
+    "D2c",
+    "D3",
+    "D4",
+    "D5",
+    "D6",
+    "D7",
+    "D8",
+    "D9",
+    "D10",
+    "D11"
+   ],
+   "properties": {
+    "D1": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "strategy",
+      "evidence"
+     ],
+     "properties": {
+      "strategy": {
+       "enum": [
+        "none",
+        "full-load",
+        "router-on-demand",
+        "per-prompt-injection",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "D2": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "strategy",
+      "evidence"
+     ],
+     "properties": {
+      "strategy": {
+       "enum": [
+        "single-thread",
+        "main-plus-topic-subsessions",
+        "orchestrator-workers",
+        "parallel-fan-out",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "D2c": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "strategy",
+      "evidence"
+     ],
+     "properties": {
+      "strategy": {
+       "enum": [
+        "none",
+        "user-asked-only",
+        "written-rules",
+        "model-tiering",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "D3": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "strategy",
+      "evidence"
+     ],
+     "properties": {
+      "strategy": {
+       "enum": [
+        "none",
+        "digest-hook",
+        "primer-skill",
+        "routine-profile",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "D4": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "strategy",
+      "evidence"
+     ],
+     "properties": {
+      "strategy": {
+       "enum": [
+        "none",
+        "commit-only",
+        "docs-sync",
+        "conduct-coaching-snapshot",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "D5": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "strategy",
+      "evidence"
+     ],
+     "properties": {
+      "strategy": {
+       "enum": [
+        "none",
+        "flat-file",
+        "router-domain-indexes",
+        "vault",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "D6": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "strategy",
+      "evidence"
+     ],
+     "properties": {
+      "strategy": {
+       "enum": [
+        "ask-always",
+        "ask-never",
+        "reversible-decide-classes-ask",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "D7": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "strategy",
+      "evidence"
+     ],
+     "properties": {
+      "strategy": {
+       "enum": [
+        "none",
+        "tests-on-demand",
+        "known-positive-plus-stop-gate",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "D8": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "strategy",
+      "evidence"
+     ],
+     "properties": {
+      "strategy": {
+       "enum": [
+        "none",
+        "scheduled-routines",
+        "ci-agents",
+        "both",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "D9": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "strategy",
+      "evidence"
+     ],
+     "properties": {
+      "strategy": {
+       "enum": [
+        "none",
+        "conduct-rules",
+        "conduct-rules-plus-owner-coaching",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "D10": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "strategy",
+      "evidence"
+     ],
+     "properties": {
+      "strategy": {
+       "enum": [
+        "one-flat-repo",
+        "umbrella-plus-project-repos",
+        "umbrella-plus-projects-plus-private-silos",
+        "separate-workspaces",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "D11": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "strategy",
+      "evidence"
+     ],
+     "properties": {
+      "strategy": {
+       "enum": [
+        "none",
+        "load-everything",
+        "fixed-summary-per-level-plus-selection",
+        "retrieval",
+        "owner-tagged",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    }
+   }
+  },
+  "layers": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "global_instructions",
+    "conduct_rules",
+    "user_hooks",
+    "project_hooks",
+    "workspace_instructions",
+    "per_prompt_hook",
+    "memory_index"
+   ],
+   "properties": {
+    "global_instructions": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "present",
+      "kb"
+     ],
+     "properties": {
+      "present": {
+       "type": "boolean"
+      },
+      "kb": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000
+      }
+     }
+    },
+    "conduct_rules": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "present",
+      "kb"
+     ],
+     "properties": {
+      "present": {
+       "type": "boolean"
+      },
+      "kb": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000
+      }
+     }
+    },
+    "user_hooks": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "present",
+      "kb"
+     ],
+     "properties": {
+      "present": {
+       "type": "boolean"
+      },
+      "kb": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000
+      }
+     }
+    },
+    "project_hooks": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "present",
+      "kb"
+     ],
+     "properties": {
+      "present": {
+       "type": "boolean"
+      },
+      "kb": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000
+      }
+     }
+    },
+    "workspace_instructions": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "present",
+      "kb"
+     ],
+     "properties": {
+      "present": {
+       "type": "boolean"
+      },
+      "kb": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000
+      }
+     }
+    },
+    "per_prompt_hook": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "present",
+      "kb"
+     ],
+     "properties": {
+      "present": {
+       "type": "boolean"
+      },
+      "kb": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000
+      }
+     }
+    },
+    "memory_index": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "present",
+      "kb"
+     ],
+     "properties": {
+      "present": {
+       "type": "boolean"
+      },
+      "kb": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000
+      }
+     }
+    }
+   }
+  },
+  "sections": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "foundation",
+    "instructions",
+    "sessions",
+    "memory",
+    "orientation",
+    "memory-hygiene",
+    "prompt-tags",
+    "intake",
+    "conduct",
+    "contracts",
+    "admin-session",
+    "versioning",
+    "inventory",
+    "never-read",
+    "quality-gate",
+    "size-gate",
+    "code-graph",
+    "agents",
+    "lifecycle",
+    "project-scaffold",
+    "coverage-sweep",
+    "ci-agents",
+    "gmail",
+    "gmail-routing",
+    "silo-build",
+    "silo-layers",
+    "silo-catalog",
+    "silo-links",
+    "scheduled",
+    "routines",
+    "housekeeping",
+    "owner-model",
+    "coaching"
+   ],
+   "properties": {
+    "foundation": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "instructions": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "sessions": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "memory": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "orientation": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "memory-hygiene": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "prompt-tags": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "intake": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "conduct": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "contracts": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "admin-session": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "versioning": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "inventory": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "never-read": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "quality-gate": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "size-gate": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "code-graph": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "agents": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "lifecycle": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "project-scaffold": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "coverage-sweep": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "ci-agents": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "gmail": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "gmail-routing": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "silo-build": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "silo-layers": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "silo-catalog": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "silo-links": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "scheduled": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "routines": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "housekeeping": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "owner-model": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "coaching": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    }
+   }
+  },
+  "counts": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "skills",
+    "agents",
+    "hooks",
+    "scheduled_tasks",
+    "mcp_servers",
+    "memory_files"
+   ],
+   "properties": {
+    "skills": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 100000
+    },
+    "agents": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 100000
+    },
+    "hooks": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 100000
+    },
+    "scheduled_tasks": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 100000
+    },
+    "mcp_servers": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 100000
+    },
+    "memory_files": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 100000
+    }
+   }
+  },
+  "outcomes": {
+   "oneOf": [
+    {
+     "type": "null"
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "days",
+      "sessions",
+      "completion",
+      "outcome_rate",
+      "owner_turns_median",
+      "cost_coverage"
+     ],
+     "properties": {
+      "days": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 366
+      },
+      "sessions": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "completion": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "minimum": 0,
+       "maximum": 1
+      },
+      "outcome_rate": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "minimum": 0,
+       "maximum": 1
+      },
+      "owner_turns_median": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "minimum": 0
+      },
+      "cost_coverage": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "minimum": 0,
+       "maximum": 1
+      }
+     }
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,169 @@
+// Harness comparison: the data behind compare.html, the report prompt and the harness-profile/1 schema.
+// One observable check per kit section (keyed by section id; build.js fails if a section has none), the design
+// dimensions with their strategy enums, the layers, and the schema built from all of them so the three cannot drift.
+// A changed check, enum or layer bumps PROMPT_VERSION: profiles are compared only within one version.
+'use strict'
+const PROMPT_VERSION = 1
+const SCHEMA_ID = 'harness-profile/1'
+
+// status per section: present (seen working) · partial (some of it) · absent · unknown (could not check)
+// evidence: what the answer rests on. self-report is shown apart and never counted as present.
+const STATUS = ['present', 'partial', 'absent', 'unknown']
+const EVIDENCE = ['file', 'hook-output', 'config-key', 'skill', 'self-report', 'none'] // none: only with an unknown answer
+
+const CHECKS = {
+  'foundation': 'Is Claude Code opened in one folder that holds several projects (several subfolders with their own git repo or package file)? present: yes. absent: a single project folder.',
+  'instructions': 'Does ~/.claude/CLAUDE.md exist? Is there also an instructions file at the workspace root? present: both. partial: one.',
+  'sessions': 'Do your loaded instructions contain a rule for when work goes to a separate session or subagent? present: a written rule you can quote to yourself. absent: none.',
+  'memory': 'Is there a memory index (MEMORY.md under ~/.claude/projects/<this folder>/memory/) loaded into this session? present: it is in your context now. partial: the file exists but is not loaded.',
+  'orientation': 'Did a SessionStart hook print a status digest into this session? present: you can see its output in your context. partial: a hook is configured but you saw no output.',
+  'memory-hygiene': 'Does any hook or script check memory for size or dead links (a budget line, a dangling-link count) at session start? present: you saw its output. absent: none configured.',
+  'prompt-tags': 'Is a UserPromptSubmit hook configured that adds project status to each prompt? present: you saw its added context on this prompt. partial: configured, no output seen.',
+  'intake': 'Do projects have an INBOX file (docs/INBOX.md or similar) for incoming items, and a skill that routes notes into them? present: both. partial: one.',
+  'conduct': 'Is there a numbered rules file about the agent\'s own past mistakes (e.g. ~/.claude/rules/*.md) loaded every session? present: loaded now. partial: exists, not loaded.',
+  'contracts': 'Is a PreToolUse hook configured that blocks writes to the instructions or rules files? present: the hook file exists and is registered in settings. absent: none.',
+  'admin-session': 'Can protected files be changed only after an unlock step the owner performs (a PIN, a signed grant)? present: the unlock mechanism exists on disk. absent: none.',
+  'versioning': 'Are ~/.claude skills, hooks and settings snapshotted into a local git repo? present: a repo whose last commit is within 14 days. partial: older. absent: none.',
+  'inventory': 'Is there one machine-readable list of every system in the setup, with a check that every hook and skill belongs to one entry? present: list and check. partial: list only.',
+  'never-read': 'Is there a list of files the agent must never read, enforced by a hook? present: list and hook. partial: list only.',
+  'quality-gate': 'Is a Stop hook configured that runs checks (tests, lint, types) on changed code? present: registered and its script exists. absent: none.',
+  'size-gate': 'Does any hook report file-size or structure limits on changed code? present: registered. absent: none.',
+  'code-graph': 'Is a code-graph or code-index MCP server registered (.mcp.json or settings)? present: registered and its tools are available to you now. partial: registered only.',
+  'agents': 'Are there custom subagent definitions (.claude/agents/*.md, user or project)? present: at least one with a single job such as review. absent: none.',
+  'lifecycle': 'Are there skills for commit, documenting state and closing a session? present: all three kinds. partial: one or two.',
+  'project-scaffold': 'Is there a skill that creates a new project with fixed files (state, inbox, map row)? present: yes. absent: none.',
+  'coverage-sweep': 'Does the session-close procedure include a fixed checklist that yields ranked proposals, plus a register of parked items with re-entry conditions? present: both. partial: one.',
+  'ci-agents': 'Do the repos in this workspace have a GitHub workflow that runs Claude on pull requests (.github/workflows/*claude*)? present: at least one. absent: none.',
+  'gmail': 'Is a mail connector available to you, with a triage skill that only reads and labels? present: both. partial: one.',
+  'gmail-routing': 'Does mail triage route items into project INBOX files via a registry of institutions? present: yes. absent: none.',
+  'silo-build': 'Is there at least one private domain folder with its own git repo and no remote (money, health, home)? present: yes (count only, never names). absent: none.',
+  'silo-layers': 'Do private folders have layered checks (ignored by the workspace repo, a check script, a hook that blocks writes from elsewhere)? present: two or more layers. partial: one.',
+  'silo-catalog': 'Are two or more private domain folders set up with written boundaries between them? present: yes. partial: one folder.',
+  'silo-links': 'Do private folders raise lines into a shared INBOX shape that the rest of the setup reads? present: yes. absent: none.',
+  'scheduled': 'Are there scheduled tasks with self-contained prompts? present: at least one active. absent: none.',
+  'routines': 'Do sessions start from a named routine profile (time budget, inputs, gate)? present: a profile file and a skill that runs it. absent: none.',
+  'housekeeping': 'Is there a periodic audit of the setup\'s own config files for drift? present: a skill plus a schedule. partial: skill only.',
+  'owner-model': 'Is there a private notes vault describing how the owner works, with claims marked stated or inferred? present: yes. absent: none.',
+  'coaching': 'Is there a queue of habits the owner wants to build, scored at session close? present: queue file plus scoring step. partial: queue only.',
+}
+
+// Design dimensions (spec §2): the strategy each harness chose. Enums only; ours is `ours`.
+const DIMENSIONS = [
+  { id: 'D1', name: 'Boot', ask: 'What is loaded before the first owner message?', enum: ['none', 'full-load', 'router-on-demand', 'per-prompt-injection'], ours: 'router-on-demand' },
+  { id: 'D2', name: 'Session structure', ask: 'How is work split across sessions?', enum: ['single-thread', 'main-plus-topic-subsessions', 'orchestrator-workers', 'parallel-fan-out'], ours: 'main-plus-topic-subsessions' },
+  { id: 'D2c', name: 'Delegation criteria', ask: 'When is work delegated to a subagent or session?', enum: ['none', 'user-asked-only', 'written-rules', 'model-tiering'], ours: 'written-rules' },
+  { id: 'D3', name: 'Start procedure', ask: 'What runs at session start?', enum: ['none', 'digest-hook', 'primer-skill', 'routine-profile'], ours: 'digest-hook' },
+  { id: 'D4', name: 'End procedure', ask: 'What runs at session end?', enum: ['none', 'commit-only', 'docs-sync', 'conduct-coaching-snapshot'], ours: 'conduct-coaching-snapshot' },
+  { id: 'D5', name: 'Memory', ask: 'How are facts kept between sessions?', enum: ['none', 'flat-file', 'router-domain-indexes', 'vault'], ours: 'router-domain-indexes' },
+  { id: 'D6', name: 'Escalation', ask: 'When does the agent ask before acting?', enum: ['ask-always', 'ask-never', 'reversible-decide-classes-ask'], ours: 'reversible-decide-classes-ask' },
+  { id: 'D7', name: 'Verification', ask: 'How is work verified?', enum: ['none', 'tests-on-demand', 'known-positive-plus-stop-gate'], ours: 'known-positive-plus-stop-gate' },
+  { id: 'D8', name: 'Automation', ask: 'What runs unattended?', enum: ['none', 'scheduled-routines', 'ci-agents', 'both'], ours: 'both' },
+  { id: 'D9', name: 'Learning loop', ask: 'How do mistakes become rules?', enum: ['none', 'conduct-rules', 'conduct-rules-plus-owner-coaching'], ours: 'conduct-rules-plus-owner-coaching' },
+  { id: 'D10', name: 'Silo structure', ask: 'How are projects and private domains separated?', enum: ['one-flat-repo', 'umbrella-plus-project-repos', 'umbrella-plus-projects-plus-private-silos', 'separate-workspaces'], ours: 'umbrella-plus-projects-plus-private-silos' },
+  { id: 'D11', name: 'Information sharing', ask: 'How does status reach a session?', enum: ['none', 'load-everything', 'fixed-summary-per-level-plus-selection', 'retrieval', 'owner-tagged'], ours: 'fixed-summary-per-level-plus-selection' },
+]
+
+const LAYERS = ['global_instructions', 'conduct_rules', 'user_hooks', 'project_hooks', 'workspace_instructions', 'per_prompt_hook', 'memory_index']
+const COUNTS = ['skills', 'agents', 'hooks', 'scheduled_tasks', 'mcp_servers', 'memory_files']
+const AGENTS = ['claude-code', 'codex', 'cursor', 'other']
+const FAMILIES = ['opus', 'sonnet', 'haiku', 'fable', 'gpt', 'other']
+const OSES = ['windows', 'mac', 'linux']
+
+const int = (min, max) => ({ type: 'integer', minimum: min, ...(max != null ? { maximum: max } : {}) })
+const ratio = { type: ['number', 'null'], minimum: 0, maximum: 1 }
+const obj = (props, req = Object.keys(props)) => ({ type: 'object', additionalProperties: false, required: req, properties: props })
+
+function schema(sectionIds) {
+  return {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    $id: SCHEMA_ID,
+    ...obj({
+      meta: obj({ schema: { const: SCHEMA_ID }, prompt_version: { const: PROMPT_VERSION }, generated: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' } }),
+      factory: obj({ agent: { enum: AGENTS }, model_family: { enum: FAMILIES }, os: { enum: OSES } }),
+      dimensions: obj(Object.fromEntries(DIMENSIONS.map(d => [d.id, obj({ strategy: { enum: [...d.enum, 'unknown'] }, evidence: { enum: EVIDENCE } })]))),
+      layers: obj(Object.fromEntries(LAYERS.map(l => [l, obj({ present: { type: 'boolean' }, kb: int(0, 1000) })]))),
+      sections: obj(Object.fromEntries(sectionIds.map(id => [id, obj({ status: { enum: STATUS }, evidence: { enum: EVIDENCE } })]))),
+      counts: obj(Object.fromEntries(COUNTS.map(c => [c, int(0, 100000)]))),
+      outcomes: { oneOf: [{ type: 'null' }, obj({
+        days: int(1, 366), sessions: int(0), completion: ratio, outcome_rate: ratio,
+        owner_turns_median: { type: ['number', 'null'], minimum: 0 }, cost_coverage: ratio,
+      })] },
+    }),
+  }
+}
+
+// Zero-dependency validator for exactly the schema subset above: type, const, enum, integer, min/max, pattern,
+// required, additionalProperties:false, oneOf. Returns a list of errors ([] = valid). Used by the build selftest
+// and serialized into compare.html, so the page and the test check the same way.
+function validate(v, s, at = '$') {
+  const errs = []
+  if (s.oneOf) {
+    const ok = s.oneOf.filter(sub => validate(v, sub, at).length === 0).length
+    if (ok !== 1) errs.push(`${at}: matches ${ok} of the allowed shapes`)
+    return errs
+  }
+  if ('const' in s && v !== s.const) errs.push(`${at}: must be ${JSON.stringify(s.const)}`)
+  if (s.enum && !s.enum.includes(v)) errs.push(`${at}: not one of the allowed values`)
+  if (s.type) {
+    const types = [].concat(s.type)
+    const t = v === null ? 'null' : Array.isArray(v) ? 'array' : Number.isInteger(v) ? 'integer' : typeof v
+    const okType = types.some(x => x === t || (x === 'number' && t === 'integer'))
+    if (!okType) { errs.push(`${at}: wrong type (${t})`); return errs }
+  }
+  if (typeof v === 'number') {
+    if (s.minimum != null && v < s.minimum) errs.push(`${at}: below ${s.minimum}`)
+    if (s.maximum != null && v > s.maximum) errs.push(`${at}: above ${s.maximum}`)
+  }
+  if (typeof v === 'string' && s.pattern && !new RegExp(s.pattern).test(v)) errs.push(`${at}: bad format`)
+  if (s.properties && v && typeof v === 'object' && !Array.isArray(v)) {
+    for (const k of s.required || []) if (!(k in v)) errs.push(`${at}.${k}: missing`)
+    for (const k of Object.keys(v)) {
+      if (!(k in s.properties)) { if (s.additionalProperties === false) errs.push(`${at}.${k}: not allowed`); continue }
+      errs.push(...validate(v[k], s.properties[k], `${at}.${k}`))
+    }
+  }
+  return errs
+}
+
+// The exact output shape, every key present, each value a placeholder naming the allowed values.
+function skeleton(sections) {
+  const one = (xs) => '<one of: ' + xs.join(' | ') + '>'
+  return {
+    meta: { schema: SCHEMA_ID, prompt_version: PROMPT_VERSION, generated: '<YYYY-MM-DD>' },
+    factory: { agent: one(AGENTS), model_family: one(FAMILIES), os: one(OSES) },
+    layers: Object.fromEntries(LAYERS.map((l) => [l, { present: '<true | false>', kb: '<whole number>' }])),
+    counts: Object.fromEntries(COUNTS.map((c) => [c, '<whole number>'])),
+    dimensions: Object.fromEntries(DIMENSIONS.map((d) => [d.id, { strategy: one([...d.enum, 'unknown']), evidence: one(EVIDENCE) }])),
+    sections: Object.fromEntries(sections.map((x) => [x.id, { status: one(STATUS), evidence: one(EVIDENCE) }])),
+    outcomes: '<null, or the JSON harness-outcomes.js printed>',
+  }
+}
+
+function prompt(sections, opts = {}) {
+  const url = opts.outcomesUrl || 'harness-outcomes.js'
+  const L = []
+  L.push(`# Harness profile: report prompt (version ${PROMPT_VERSION})`, '')
+  L.push('Paste this into Claude Code (or another coding agent) opened in the folder where you normally work.', '')
+  L.push('## Rules for you, the agent', '')
+  L.push('- **Read only.** Do not write, move or delete anything. Do not use the network. Do not run anything except the optional outcomes script in step 5, and only if I say yes.')
+  L.push('- **No contents in the output.** The profile holds only the values allowed below: enums, booleans, sizes in whole KB, counts. Never a path, a file name, a project name, a person, a quote.')
+  L.push('- **Evidence for every answer.** `file` (you saw the file), `hook-output` (you saw the hook\'s output in your own context), `config-key` (you saw the setting), `skill` (the skill is listed to you), `self-report` (you are relying on what I or the instructions say). When you can\'t check, the answer is `unknown` with evidence `none`, never a guess.')
+  L.push('- **Show before send.** End by printing the JSON and asking me whether to share it. Never submit it yourself.', '')
+  L.push('## Steps', '')
+  L.push('1. **factory**: your agent (' + AGENTS.join(' · ') + '), your model family (' + FAMILIES.join(' · ') + '), the OS (' + OSES.join(' · ') + ').')
+  L.push('2. **layers**: for each, `present` and its size in whole KB (0 if absent):')
+  L.push('   `global_instructions` (~/.claude/CLAUDE.md) · `conduct_rules` (~/.claude/rules/*.md) · `user_hooks` (hooks in ~/.claude/settings.json) · `project_hooks` (hooks in .claude/settings.json here) · `workspace_instructions` (CLAUDE.md here) · `per_prompt_hook` (a UserPromptSubmit hook) · `memory_index` (MEMORY.md for this folder).')
+  L.push('   For a hook layer, kb = the total size of the script files run by the hook commands in that one settings file, each file counted once. Measure the user and project layers separately.')
+  L.push('3. **counts**: ' + COUNTS.join(', ') + ' (integers; skills and agents both user and project level).')
+  L.push('4. **dimensions**: for each, pick the one strategy that fits best and give the evidence:', '')
+  for (const d of DIMENSIONS) L.push(`   - \`${d.id}\` ${d.name}: ${d.ask} \`${d.enum.join('` · `')}\``)
+  L.push('', '5. **outcomes** (optional, ask me first): if I agree, I run `node ' + url + '` myself and paste its JSON; you copy it into `outcomes`. Otherwise `outcomes` is `null`.')
+  L.push('6. **sections**: for each check below, `status` (' + STATUS.join(' · ') + ') and `evidence`:', '')
+  for (const s of sections) L.push(`   - \`${s.id}\`: ${CHECKS[s.id]}`)
+  L.push('', '## Output', '')
+  L.push('Print one JSON object in exactly this shape. Replace every `<...>` with one allowed value (numbers and booleans without quotes). Keep every key, add none, no comments. Layers have no evidence field.', '', '```json', JSON.stringify(skeleton(sections), null, 1), '```', '')
+  L.push('Then ask: "Paste this into the compare page to see it side by side. Share it publicly too?" and stop.')
+  return L.join('\n') + '\n'
+}
+
+module.exports = { PROMPT_VERSION, SCHEMA_ID, STATUS, EVIDENCE, CHECKS, DIMENSIONS, LAYERS, COUNTS, schema, validate, prompt, skeleton }

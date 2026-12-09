@@ -1,0 +1,25 @@
+name: Share a harness profile
+description: Share the JSON profile from the compare page. Public, under your account; delete it any time.
+title: "[profile] "
+labels: ["profile"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sharing. Paste the profile exactly as the compare page or your agent printed it.
+        It holds only enums, sizes in KB and counts. A profile with any other field is set aside, not counted.
+  - type: textarea
+    id: profile
+    attributes:
+      label: Profile JSON
+      description: The JSON object, from `{` to `}`.
+      render: json
+    validations:
+      required: true
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Before you submit
+      options:
+        - label: I read the JSON above. It has no paths, project names, people or private details, and I agree to it being public.
+          required: true

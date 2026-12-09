@@ -3,6 +3,8 @@
 //   index.html          selector page (pick sections by intent -> assembled setup prompt), from sections.js
 //   why.html            the case for the kit, from why.js
 //   conduct.html        the conduct rules as a public checklist, from rules.js
+//   compare.html        run the report prompt, compare a profile with ours, share it (from compare.js + profiles/)
+//   report-prompt.md, schema/harness-profile-1.json, harness-outcomes.js   what compare.html links to
 //   full-snapshot.md    every section's map + every step
 // Usage: node build.js                      build
 //        node build.js --names <file>       build, and fail if why.html or conduct.html contain any name from <file>
@@ -24,19 +26,25 @@ const WHY_SRC = path.resolve(opt('--why') || path.join(__dirname, 'why.js'))
 const RULES_SRC = path.resolve(opt('--rules') || path.join(__dirname, 'rules.js'))
 const why = require(WHY_SRC)
 const rules = require(RULES_SRC)
+const CMP = require('./compare.js')
+const { renderCompare } = require('./compare-page.js')
+const PROFILES = path.join(__dirname, '..', 'profiles')
+const REF = JSON.parse(fs.readFileSync(path.join(PROFILES, 'reference.json'), 'utf8'))
+const CARD = fs.existsSync(path.join(PROFILES, 'reference-scorecard.json')) ? JSON.parse(fs.readFileSync(path.join(PROFILES, 'reference-scorecard.json'), 'utf8')) : null
 const byId = Object.fromEntries(sections.map(s => [s.id, s]))
 
 // ---------- leak check: names from a private list, matched the same way as the article's leak grep ----------
 // Every string value in the JSON is a name (except schema/kind/visibility/scope fields), plus every path segment
 // of 3+ characters that is not ordinary vocabulary. A single word matches case-sensitive as a whole word;
 // anything else (paths, hyphenated, dotted) matches case-sensitive as a substring.
-const GENERIC = new Set(['apps', 'hooks', 'skills', 'routines', 'profiles', 'Projects', 'Users', 'owner'])
+// kit vocabulary (every picker section uses it) and this repo's own public name
+const GENERIC = new Set(['apps', 'hooks', 'skills', 'routines', 'profiles', 'Projects', 'Users', 'owner', 'workspace', '.claude', 'settings.json', 'claude-code-harness'])
 const SKIPKEYS = new Set(['schema', 'kind', 'visibility', 'scope'])
 function loadNames(file) {
   const names = new Set()
   ;(function walk(v, key) {
     if (typeof v === 'string') {
-      if (SKIPKEYS.has(key)) return
+      if (SKIPKEYS.has(key) || GENERIC.has(v)) return
       names.add(v)
       v.split(/[\/\\: ]+/).filter(s => s.length >= 3 && !GENERIC.has(s)).forEach(s => names.add(s))
     } else if (v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => walk(x, Array.isArray(v) ? key : k))
@@ -59,7 +67,7 @@ function plantName(file) {
 const PAGE_SRC = fs.readFileSync(path.join(__dirname, 'page.html'), 'utf8')
 // colour and font tokens come from the picker page, so all three pages theme the same (light, dark, forced)
 const TOKENS = PAGE_SRC.split('\n').filter(l => /^(:root\{|--display|@media \(prefers-color-scheme:dark\)|:root\[data-theme="dark"\])/.test(l)).join('\n')
-const NAV = [['index.html', 'Picker'], ['why.html', 'Why'], ['conduct.html', 'Conduct checklist']]
+const NAV = [['index.html', 'Picker'], ['why.html', 'Why'], ['conduct.html', 'Conduct checklist'], ['compare.html', 'Compare']]
 const nav = cur => '<nav class="top" aria-label="Site">' + NAV.map(([h, t]) => `<a href="${h}"${h === cur ? ' aria-current="page"' : ''}>${t}</a>`).join('') + '</nav>'
 const DOC_CSS = `*{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 var(--body)}
@@ -246,6 +254,28 @@ if (process.argv.includes('--selftest')) {
   t('both pages carry light and dark tokens', [W, C].every(x => (x.match(/--bg:/g) || []).length === 3 && x.includes('prefers-color-scheme:dark')))
   t('both pages link back to the picker', [W, C].every(x => x.includes('href="index.html"')))
   t('picker page links both pages', PAGE_SRC.includes('href="why.html"') && PAGE_SRC.includes('href="conduct.html"'))
+  // ---------- compare page: checks, schema, validator, reference profile ----------
+  const ids = sections.map(s => s.id), SCH = CMP.schema(ids)
+  const missingCheck = (checks) => ids.filter(id => !checks[id])
+  t('compare: every section has a report check', missingCheck(CMP.CHECKS).length === 0)
+  t('control: a section without a check is caught', (() => { const c = { ...CMP.CHECKS }; delete c[ids[3]]; return missingCheck(c).join() === ids[3] })())
+  t('compare: every check names a real section', Object.keys(CMP.CHECKS).every(id => byId[id]))
+  t('compare: every dimension has a unique id and our strategy is in its enum', new Set(CMP.DIMENSIONS.map(d => d.id)).size === CMP.DIMENSIONS.length && CMP.DIMENSIONS.every(d => d.enum.includes(d.ours)))
+  const P = CMP.prompt(sections)
+  t('compare: the prompt lists every section and every dimension', ids.every(id => P.includes('`' + id + '`')) && CMP.DIMENSIONS.every(d => P.includes('`' + d.id + '`')))
+  t('compare: our reference profile is valid', CMP.validate(REF, SCH).length === 0)
+  const badProfile = (mut) => { const p = JSON.parse(JSON.stringify(REF)); mut(p); return CMP.validate(p, SCH).length > 0 }
+  t('control: an extra field is rejected', badProfile(p => { p.sections.foundation.note = 'x' }))
+  t('control: a path in an enum slot is rejected', badProfile(p => { p.dimensions.D1.strategy = 'C:/Users/me/CLAUDE.md' }))
+  t('control: a top-level extra block is rejected', badProfile(p => { p.projects = ['x'] }))
+  t('control: a missing section is rejected', badProfile(p => { delete p.sections[ids[0]] }))
+  t('control: a fractional KB is rejected', badProfile(p => { p.layers.memory_index.kb = 1.5 }))
+  t('control: a wrong prompt version is rejected', badProfile(p => { p.meta.prompt_version = CMP.PROMPT_VERSION + 1 }))
+  t('compare: outcomes may be null', CMP.validate({ ...REF, outcomes: null }, SCH).length === 0)
+  const CP = renderCompare({ sections, groups, ref: REF, card: CARD, esc, fmt, docPage })
+  t('compare page: links back to the picker and carries both themes', CP.includes('href="index.html"') && (CP.match(/--bg:/g) || []).length === 3)
+  t('compare page: no network call in its script except the share link', !/fetch\(|XMLHttpRequest|sendBeacon/.test(CP))
+  t('picker page links the compare page', PAGE_SRC.includes('href="compare.html"'))
   // leak matcher: in-memory controls (no names file needed)
   t('leak matcher: a whole word is caught', findLeaks('a secret-store here', ['secret-store']).length === 1 && findLeaks('x Ledger y', ['Ledger']).length === 1)
   t('leak matcher: no match inside a longer word, and case-sensitive', !findLeaks('Ledgers and ledger', ['Ledger']).length)
@@ -277,7 +307,11 @@ if (process.argv.includes('--selftest')) {
 }
 
 // ---------- document pages + leak gate (runs before any file is written) ----------
-const docs = [['why.html', renderWhy(why)], ['conduct.html', renderConduct(rules)]]
+const docs = [['why.html', renderWhy(why)], ['conduct.html', renderConduct(rules)], ['compare.html', renderCompare({ sections, groups, ref: REF, card: CARD, esc, fmt, docPage })]]
+{ const bad = CMP.validate(REF, CMP.schema(sections.map(s => s.id))); if (bad.length) { console.log('build FAILED: profiles/reference.json is not valid: ' + bad.slice(0, 3).join('; ')); process.exit(1) } }
+{ const miss = sections.filter(s => !CMP.CHECKS[s.id]).map(s => s.id); if (miss.length) { console.log('build FAILED: no report check for ' + miss.join(', ')); process.exit(1) } }
+const promptMd = CMP.prompt(sections)
+docs.push(['report-prompt.md', promptMd])
 const NAMES = opt('--names')
 if (NAMES) {
   const names = loadNames(NAMES); let leaks = 0
@@ -321,13 +355,17 @@ fs.writeFileSync(path.join(SITE, 'index.html'),
   html.replace(/<script>/, '</head>\n<body>\n<script>').replace(/(<div class="wrap">)/, '</head>\n<body>\n$1').replace(/<\/head>\n<body>\n(<script>)/, '$1') +
   '\n</body>\n</html>\n')
 for (const [f, text] of docs) fs.writeFileSync(path.join(SITE, f), text)
+fs.mkdirSync(path.join(SITE, 'schema'), { recursive: true })
+fs.writeFileSync(path.join(SITE, 'schema', 'harness-profile-1.json'), JSON.stringify(CMP.schema(sections.map(s => s.id)), null, 1) + '\n')
+fs.copyFileSync(path.join(__dirname, 'harness-outcomes.js'), path.join(SITE, 'harness-outcomes.js'))
 fs.writeFileSync(path.join(SITE, 'README.md'), [
   '# Claude Code Harness', '',
   'Pick parts of a personal Claude Code environment by what you want them for. The page assembles a',
   'step-by-step setup prompt you paste into Claude Code in your workspace folder.', '',
   '- Open the page: see the Pages link in this repo\'s About box.',
   '- Every section, its files and how it works, plus the full prompt: [full-snapshot.md](full-snapshot.md).',
-  '- Why this setup exists: [why.html](why.html). The rules the agent works under, as a checklist: [conduct.html](conduct.html).', '',
+  '- Why this setup exists: [why.html](why.html). The rules the agent works under, as a checklist: [conduct.html](conduct.html).',
+  '- Compare your own setup with this one: [compare.html](compare.html). Read-only prompt, JSON profile, optional sharing via an issue form.', '',
   'Static pages, no tracking. Your picks stay in your own browser.', '',
   'Edit `src/sections.js`, `src/why.js` or `src/rules.js`, then run `node src/build.js` (or `--selftest`).',
   'Pass `--names <file>` with a private list of names, kept outside this repo, to fail the build if one reaches a page.', ''].join('\n'))
