@@ -9,6 +9,7 @@ step-by-step setup prompt you paste into Claude Code in your workspace folder.
 - The essay behind it: [Augmenting a person vs. a person operating apps](https://recheckdate.substack.com/p/augmenting-a-person-vs-a-person-operating).
 - Why this setup exists: [why.html](why.html). The rules the agent works under, as a checklist: [conduct.html](conduct.html).
 - Compare your own setup with this one: [compare.html](compare.html). Read-only prompt, JSON profile, optional sharing via an issue form.
+- A worked example: [Own Opus](https://komogortev.github.io/own-opus/), a browser game alpha built with this structure.
 
 Static pages, no tracking. Your picks stay in your own browser.
 

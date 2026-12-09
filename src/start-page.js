@@ -46,7 +46,9 @@ function renderStart({ byId, esc, fmt, docPage }) {
     '<li><a href="picker.html">Pick parts by what you want them for</a>: a step-by-step setup prompt for any part.</li>',
     '<li><a href="compare.html">Compare your whole setup with ours</a>: for when you have built more than the basics.</li>',
     '<li><a href="why.html">Why this structure</a> and <a href="conduct.html">the rules the agent works under</a>.</li>',
-    `<li><a href="${WHY.articleUrl}">The essay behind it</a>: stop being the middleware between your apps.</li></ul>`,
+    `<li><a href="${WHY.articleUrl}">The essay behind it</a>: stop being the middleware between your apps.</li>`,
+    '<li><a href="https://komogortev.github.io/own-opus/">A game built this way</a>: a browser game alpha made end to end with this structure.</li>',
+    '<li><a href="https://github.com/komogortev/claude-code-harness">The source</a>: copy it, star it, or open an issue.</li></ul>',
     '<p class="note">Static pages, no tracking, no sign-up. Nothing you type here leaves your browser.</p>')
 
   const data = JSON.stringify({ check: S.checkPrompt(byId), site: S.SITE }).replace(/</g, '\\u003c')

@@ -386,7 +386,8 @@ fs.writeFileSync(path.join(SITE, 'README.md'), [
   '- Every section, its files and how it works, plus the full prompt: [full-snapshot.md](full-snapshot.md).',
   '- The essay behind it: [Augmenting a person vs. a person operating apps](' + why.articleUrl + ').',
   '- Why this setup exists: [why.html](why.html). The rules the agent works under, as a checklist: [conduct.html](conduct.html).',
-  '- Compare your own setup with this one: [compare.html](compare.html). Read-only prompt, JSON profile, optional sharing via an issue form.', '',
+  '- Compare your own setup with this one: [compare.html](compare.html). Read-only prompt, JSON profile, optional sharing via an issue form.',
+  '- A worked example: [Own Opus](https://komogortev.github.io/own-opus/), a browser game alpha built with this structure.', '',
   'Static pages, no tracking. Your picks stay in your own browser.', '',
   'Edit `src/sections.js`, `src/why.js` or `src/rules.js`, then run `node src/build.js` (or `--selftest`).',
   'Pass `--names <file>` with a private list of names, kept outside this repo, to fail the build if one reaches a page.', ''].join('\n'))
