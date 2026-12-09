@@ -10,7 +10,7 @@ const REDIRECT = 'if(location.hash.startsWith("#s-"))location.replace("picker.ht
 
 function renderStart({ byId, esc, fmt, docPage }) {
   const b = [`<script>${REDIRECT}</script>`, `<style>${CSS}</style>`]
-  b.push('<h1>Give your AI a structure</h1>',
+  b.push('<p class="eyebrow">Give your AI a structure</p>', '<h1>Stop being the middleware between your apps</h1>',
     '<p class="lede">Five parts turn Claude from a chat you start over every time into a setup that remembers, checks itself and knows where your work stands. Here is each part, and how to set it up in the Claude app or in Claude Code.</p>')
   b.push('<ol class="stack">' + S.STRUCTURE.map((x, i) =>
     `<li class="part" id="p-${x.id}"><span class="num">${i + 1}</span><div><h2>${esc(x.title)}</h2><p>${fmt(x.what)}</p>` +
@@ -51,7 +51,7 @@ function renderStart({ byId, esc, fmt, docPage }) {
 
   const data = JSON.stringify({ check: S.checkPrompt(byId), site: S.SITE }).replace(/</g, '\\u003c')
   b.push(`<script>\nconst D=${data};\nconst badgeColor=${S.badgeColor.toString()};\nconst badge=score=>${JSON.stringify(badgeTemplate())}.replaceAll('{S}',score).replaceAll('{C}',badgeColor(score));\n${CLIENT}\n</script>`)
-  return docPage('index.html', 'Give your AI a structure', 'The five parts of a working structure for Claude: instructions, memory, status, guardrails, routines. A starter for the Claude app and a one-minute check for Claude Code.', b.join('\n'))
+  return docPage('index.html', 'Stop being the middleware between your apps', 'The five parts of a working structure for Claude: instructions, memory, status, guardrails, routines. A starter for the Claude app and a one-minute check for Claude Code.', b.join('\n'))
 }
 // the same line start.js builds, as a template the page fills in (so page and prompt agree)
 const badgeTemplate = () => S.badge(0).replace(/0\/100\]/, '{S}/100]').replace(/-0%2F100-[a-z]+\)/, '-{S}%2F100-{C})')
@@ -66,7 +66,8 @@ const upd=()=>{const n=Math.max(0,Math.min(100,parseInt($('score').value||'0',10
 $('score').oninput=upd;upd();
 $('copy-badge').onclick=()=>copy($('badge-line').textContent,$('copy-badge'));`
 
-const CSS = `.stack{list-style:none;padding:0;margin:8px 0 28px;display:grid;gap:10px}
+const CSS = `.eyebrow{margin:0 0 6px;font:600 .78rem var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.stack{list-style:none;padding:0;margin:8px 0 28px;display:grid;gap:10px}
 .part{display:flex;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .part h2{margin:0 0 4px;font-size:1.1rem}.part p{margin:0 0 6px}.how{font-size:.9rem;color:var(--muted)}
 .num{flex:0 0 32px;height:32px;border-radius:50%;background:var(--accent);color:var(--bg);font:600 1rem var(--display);display:grid;place-items:center}

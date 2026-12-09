@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Give your AI a structure · Claude Code Harness</title>
+<title>Stop being the middleware between your apps · Claude Code Harness</title>
 <meta name="description" content="The five parts of a working structure for Claude: instructions, memory, status, guardrails, routines. A starter for the Claude app and a one-minute check for Claude Code.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400&display=swap">
 <style>
@@ -53,7 +53,8 @@ ol.list li::before{content:counter(n);position:absolute;left:14px;top:10px;font:
 <div class="wrap">
 <nav class="top" aria-label="Site"><a href="index.html" aria-current="page">Start</a><a href="picker.html">Picker</a><a href="why.html">Why</a><a href="conduct.html">Conduct checklist</a><a href="compare.html">Compare</a></nav>
 <script>if(location.hash.startsWith("#s-"))location.replace("picker.html"+location.hash);</script>
-<style>.stack{list-style:none;padding:0;margin:8px 0 28px;display:grid;gap:10px}
+<style>.eyebrow{margin:0 0 6px;font:600 .78rem var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.stack{list-style:none;padding:0;margin:8px 0 28px;display:grid;gap:10px}
 .part{display:flex;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .part h2{margin:0 0 4px;font-size:1.1rem}.part p{margin:0 0 6px}.how{font-size:.9rem;color:var(--muted)}
 .num{flex:0 0 32px;height:32px;border-radius:50%;background:var(--accent);color:var(--bg);font:600 1rem var(--display);display:grid;place-items:center}
@@ -70,7 +71,8 @@ input[type=number]{width:5em;font:15px var(--body);padding:6px;border:1px solid 
 details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 button:focus-visible,.big:focus-visible,.btn2:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (max-width:520px){.choose{grid-template-columns:1fr}.part{padding:12px}}</style>
-<h1>Give your AI a structure</h1>
+<p class="eyebrow">Give your AI a structure</p>
+<h1>Stop being the middleware between your apps</h1>
 <p class="lede">Five parts turn Claude from a chat you start over every time into a setup that remembers, checks itself and knows where your work stands. Here is each part, and how to set it up in the Claude app or in Claude Code.</p>
 <ol class="stack"><li class="part" id="p-instructions"><span class="num">1</span><div><h2>Instructions</h2><p>How Claude should answer you, and what always needs your yes.</p><p class="how"><b>Claude app:</b> A Project's custom instructions.<br><b>Claude Code:</b> A short CLAUDE.md, loaded in every session.</p><a class="more" href="picker.html#s-instructions">How to set it up</a></div></li><li class="part" id="p-memory"><span class="num">2</span><div><h2>Memory</h2><p>Facts that survive between chats, so you stop repeating yourself.</p><p class="how"><b>Claude app:</b> Project knowledge: an about-me file and a decisions log.<br><b>Claude Code:</b> A small memory index that points to one fact per file.</p><a class="more" href="picker.html#s-memory">How to set it up</a></div></li><li class="part" id="p-status"><span class="num">3</span><div><h2>Where things stand</h2><p>Every session starts knowing the state of your work.</p><p class="how"><b>Claude app:</b> A one-paragraph status per ongoing thing, kept in project knowledge.<br><b>Claude Code:</b> A hook that prints a status digest when a session starts.</p><a class="more" href="picker.html#s-orientation">How to set it up</a></div></li><li class="part" id="p-guardrails"><span class="num">4</span><div><h2>Guardrails</h2><p>Checks that run every time, instead of reminders Claude may forget.</p><p class="how"><b>Claude app:</b> A short &quot;always ask me before&quot; list in the instructions.<br><b>Claude Code:</b> Hooks that block risky writes and run your tests before a turn ends.</p><a class="more" href="picker.html#s-contracts">How to set it up</a></div></li><li class="part" id="p-routines"><span class="num">5</span><div><h2>Routines</h2><p>What you do every day becomes one command.</p><p class="how"><b>Claude app:</b> Saved prompts for your weekly review and your daily plan.<br><b>Claude Code:</b> Skills for commit, status and session close; scheduled tasks.</p><a class="more" href="picker.html#s-lifecycle">How to set it up</a></div></li></ol>
 <h2 class="ask">Which Claude do you use?</h2>
