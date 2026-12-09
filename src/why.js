@@ -6,9 +6,8 @@ module.exports = {
   title: "Why an agent over your own records",
   lede: "How to stop being the integration layer of your own life, and what you have to stay.",
 
-  // Article link slot. Leave unset until the article is published, then set it to the post's URL
-  // and the page shows a "Read the full article" line under the lede.
-  // articleUrl: "",
+  // The published essay this page summarizes; the page shows a "Read the full article" line under the lede.
+  articleUrl: "https://recheckdate.substack.com/p/augmenting-a-person-vs-a-person-operating",
 
   thesisTitle: "The problem: you are the middleware",
   thesis: [

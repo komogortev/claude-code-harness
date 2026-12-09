@@ -51,20 +51,20 @@ ol.list li::before{content:counter(n);position:absolute;left:14px;top:10px;font:
 </head>
 <body>
 <div class="wrap">
-<nav class="top" aria-label="Site"><a href="index.html">Picker</a><a href="why.html">Why</a><a href="conduct.html" aria-current="page">Conduct checklist</a><a href="compare.html">Compare</a></nav>
+<nav class="top" aria-label="Site"><a href="index.html">Start</a><a href="picker.html">Picker</a><a href="why.html">Why</a><a href="conduct.html" aria-current="page">Conduct checklist</a><a href="compare.html">Compare</a></nav>
 <h1>Conduct checklist</h1>
 <p class="lede">The rules one agent works under, each written after the same kind of mistake happened twice.</p>
 <p>When the agent makes the same kind of mistake a second time, the lesson becomes a numbered rule it reads at the start of every session, with when the failure was first seen and when it was last seen. A weekly audit proposes retiring rules that have gone quiet.</p>
 <p>Rules do not stop a failure class from recurring. They make it visible, name it, and make the next instance cheaper to catch. The real fixes turn a rule into a hook, because a hook does not depend on the agent remembering anything. Where a card links to the picker, that part builds the hook.</p>
 <p class="stat"><span><b>14</b> rules</span><span><b>6</b> groups</span><span><b>10</b> last seen within a week</span><span><b>4</b> backed by a picker part</span></p>
-<div class="cta"><a href="index.html#s-conduct">Start your own rules file: stop Claude from repeating the same mistake</a></div>
+<div class="cta"><a href="picker.html#s-conduct">Start your own rules file: stop Claude from repeating the same mistake</a></div>
 <h2>Claiming a result it did not observe</h2>
 <div class="cards">
 <article class="card">
 <h3>Assert the outcome, not a proxy</h3>
 <dl><dt>Failure it prevents</dt><dd>Reporting a number, a fix or a visual change as done when only a stand-in was seen: a green build, a recalled figure, the code instead of the rendered page.</dd><dt>Check that proves it</dt><dd>Every &quot;done&quot; says what it rests on: verified by you, or only by a build or a headless run. A number is measured before it is written. A visual change is checked on the rendered result. Every option that changes the arithmetic is exercised before a figure is documented.</dd></dl>
 <div class="meta"><span class="age recent">last seen within a week</span><span>first seen over six months ago</span></div>
-<a class="hook" href="index.html#s-quality-gate">Turn it into a hook or check: block the end of a turn when my code does not typecheck or tests fail &rarr;</a>
+<a class="hook" href="picker.html#s-quality-gate">Turn it into a hook or check: block the end of a turn when my code does not typecheck or tests fail &rarr;</a>
 </article>
 <article class="card">
 <h3>Run the cheapest disambiguating check before characterizing</h3>
@@ -83,7 +83,7 @@ ol.list li::before{content:counter(n);position:absolute;left:14px;top:10px;font:
 <h3>A known positive before the first run</h3>
 <dl><dt>Failure it prevents</dt><dd>A check that passes because it cannot fail: a filter that matches nothing, a guard that never fires, an automation that runs and produces nothing.</dd><dt>Check that proves it</dt><dd>Write the case that must fail, and negative controls, before the first real run. A guard's test asserts that the step it protects did not happen. Say how many rows were exercised and how many written before calling anything validated. An automation counts as working only after a run reaches its observable artifact. A filter logs its match count.</dd></dl>
 <div class="meta"><span class="age">last seen one to three months ago</span><span>first seen over six months ago</span></div>
-<a class="hook" href="index.html#s-coverage-sweep">Turn it into a hook or check: end each session with at most three concrete improvement proposals &rarr;</a>
+<a class="hook" href="picker.html#s-coverage-sweep">Turn it into a hook or check: end each session with at most three concrete improvement proposals &rarr;</a>
 </article>
 </div>
 <h2>Fixing one instance of a class</h2>
@@ -123,13 +123,13 @@ ol.list li::before{content:counter(n);position:absolute;left:14px;top:10px;font:
 <h3>Follow through on stated intent</h3>
 <dl><dt>Failure it prevents</dt><dd>Saying &quot;doing X now&quot; and not doing it, or quietly leaving the agreed scope.</dd><dt>Check that proves it</dt><dd>A stated action happens in that turn or is deferred out loud, with the condition that brings it back. A falsification handed to the next session runs as its first step. A deviation from agreed scope is named in one line. A plan states its preconditions and what would upgrade it. Before any fix on data that exists in one copy, name how it would be recovered.</dd></dl>
 <div class="meta"><span class="age">last seen one to three months ago</span><span>first seen over six months ago</span></div>
-<a class="hook" href="index.html#s-coverage-sweep">Turn it into a hook or check: end each session with at most three concrete improvement proposals &rarr;</a>
+<a class="hook" href="picker.html#s-coverage-sweep">Turn it into a hook or check: end each session with at most three concrete improvement proposals &rarr;</a>
 </article>
 <article class="card">
 <h3>Durable-doc hygiene</h3>
 <dl><dt>Failure it prevents</dt><dd>Docs that record the plan instead of what happened, exceptions that never expire, and guesses that harden into rules.</dd><dt>Check that proves it</dt><dd>Execute first, then update the docs once, with the final facts. Every exception carries its expiry condition. Fix the generator, not only what it generated. A conclusion enters memory as a dated finding and becomes a rule only after you confirm it. Never renumber ids between presenting and recording them.</dd></dl>
 <div class="meta"><span class="age">last seen one to three months ago</span><span>first seen three to six months ago</span></div>
-<a class="hook" href="index.html#s-contracts">Turn it into a hook or check: stop Claude from editing my rules files &rarr;</a>
+<a class="hook" href="picker.html#s-contracts">Turn it into a hook or check: stop Claude from editing my rules files &rarr;</a>
 </article>
 <article class="card">
 <h3>State the blast horizon before changing anything</h3>
@@ -151,7 +151,7 @@ ol.list li::before{content:counter(n);position:absolute;left:14px;top:10px;font:
 </article>
 </div>
 <p class="note" style="margin-top:28px">One rule of the original set is left out: it schedules a review question for the person, so it is not about the agent's conduct. Ages are relative to the last update of this list, not to today.</p>
-<p class="note"><a href="why.html">Why this setup exists</a> · <a href="index.html">Pick your parts</a></p>
+<p class="note"><a href="why.html">Why this setup exists</a> · <a href="picker.html">Pick your parts</a></p>
 </div>
 </body>
 </html>

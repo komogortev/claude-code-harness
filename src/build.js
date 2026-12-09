@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Builds the site into the repo root:
-//   index.html          selector page (pick sections by intent -> assembled setup prompt), from sections.js
+//   index.html          landing: the structure in five parts, a Claude app starter, the Claude Code basics check (start.js)
+//   picker.html         selector page (pick sections by intent -> assembled setup prompt), from sections.js
 //   why.html            the case for the kit, from why.js
 //   conduct.html        the conduct rules as a public checklist, from rules.js
 //   compare.html        run the report prompt, compare a profile with ours, share it (from compare.js + profiles/)
@@ -28,6 +29,8 @@ const why = require(WHY_SRC)
 const rules = require(RULES_SRC)
 const CMP = require('./compare.js')
 const { renderCompare } = require('./compare-page.js')
+const START = require('./start.js')
+const { renderStart, REDIRECT } = require('./start-page.js')
 const PROFILES = path.join(__dirname, '..', 'profiles')
 const REF = JSON.parse(fs.readFileSync(path.join(PROFILES, 'reference.json'), 'utf8'))
 const CARD = fs.existsSync(path.join(PROFILES, 'reference-scorecard.json')) ? JSON.parse(fs.readFileSync(path.join(PROFILES, 'reference-scorecard.json'), 'utf8')) : null
@@ -67,7 +70,7 @@ function plantName(file) {
 const PAGE_SRC = fs.readFileSync(path.join(__dirname, 'page.html'), 'utf8')
 // colour and font tokens come from the picker page, so all three pages theme the same (light, dark, forced)
 const TOKENS = PAGE_SRC.split('\n').filter(l => /^(:root\{|--display|@media \(prefers-color-scheme:dark\)|:root\[data-theme="dark"\])/.test(l)).join('\n')
-const NAV = [['index.html', 'Picker'], ['why.html', 'Why'], ['conduct.html', 'Conduct checklist'], ['compare.html', 'Compare']]
+const NAV = [['index.html', 'Start'], ['picker.html', 'Picker'], ['why.html', 'Why'], ['conduct.html', 'Conduct checklist'], ['compare.html', 'Compare']]
 const nav = cur => '<nav class="top" aria-label="Site">' + NAV.map(([h, t]) => `<a href="${h}"${h === cur ? ' aria-current="page"' : ''}>${t}</a>`).join('') + '</nav>'
 const DOC_CSS = `*{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 var(--body)}
@@ -113,12 +116,12 @@ function docPage(file, title, desc, body) {
 }
 function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;') }
 function fmt(t) { return esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>') }
-const pick = id => `index.html#s-${id}`
+const pick = id => `picker.html#s-${id}`
 const lc1 = t => t[0].toLowerCase() + t.slice(1) // lower the first letter only: names like Claude keep their capital
 
 function renderWhy(W) {
   const b = [`<h1>${esc(W.title)}</h1>`, `<p class="lede">${fmt(W.lede)}</p>`]
-  if (W.articleUrl) b.push(`<p><a href="${esc(W.articleUrl)}">Read the full article</a></p>`)
+  if (W.articleUrl) b.push(`<p class="note">This page is the short version of an essay. <a href="${esc(W.articleUrl)}">Read the full article</a> on the Re-check Date Substack.</p>`)
   b.push(`<h2>${esc(W.thesisTitle)}</h2>`, ...W.thesis.map(p => `<p>${fmt(p)}</p>`))
   b.push(`<h2>${esc(W.tiersTitle)}</h2>`, `<p>${fmt(W.tiersIntro)}</p>`,
     '<table><thead><tr>' + W.tiersHead.map(h => `<th scope="col">${esc(h)}</th>`).join('') + '</tr></thead><tbody>' +
@@ -153,7 +156,7 @@ function renderConduct(R) {
     }
     b.push('</div>')
   }
-  b.push(`<p class="note" style="margin-top:28px">${fmt(R.footnote)}</p>`, `<p class="note"><a href="why.html">Why this setup exists</a> · <a href="index.html">Pick your parts</a></p>`)
+  b.push(`<p class="note" style="margin-top:28px">${fmt(R.footnote)}</p>`, `<p class="note"><a href="why.html">Why this setup exists</a> · <a href="picker.html">Pick your parts</a></p>`)
   return docPage('conduct.html', R.title, 'The conduct rules one Claude Code agent works under, as a public checklist: the failure each prevents, the check that proves it, and the hook that enforces it.', b.join('\n'))
 }
 
@@ -250,9 +253,10 @@ if (process.argv.includes('--selftest')) {
   t('control: the date pattern catches a date', DATE.test('last violated 1999-01-31'))
   t('link text keeps proper names capitalized', C.includes('stop Claude from'))
   t('conduct page: one card per rule', (C.match(/<article class="card">/g) || []).length === allRules.length)
-  t('why page: no article link while the slot is unset', !why.articleUrl && !W.includes('Read the full article'))
+  t('why page: the article link shows exactly when the slot is set', !!why.articleUrl === W.includes('Read the full article') && (!why.articleUrl || /^https:\/\//.test(why.articleUrl)))
+  t('control: an unset slot shows no article link', !renderWhy({ ...why, articleUrl: '' }).includes('Read the full article'))
   t('both pages carry light and dark tokens', [W, C].every(x => (x.match(/--bg:/g) || []).length === 3 && x.includes('prefers-color-scheme:dark')))
-  t('both pages link back to the picker', [W, C].every(x => x.includes('href="index.html"')))
+  t('both pages link back to the picker', [W, C].every(x => x.includes('href="picker.html"')))
   t('picker page links both pages', PAGE_SRC.includes('href="why.html"') && PAGE_SRC.includes('href="conduct.html"'))
   // ---------- compare page: checks, schema, validator, reference profile ----------
   const ids = sections.map(s => s.id), SCH = CMP.schema(ids)
@@ -273,7 +277,21 @@ if (process.argv.includes('--selftest')) {
   t('control: a wrong prompt version is rejected', badProfile(p => { p.meta.prompt_version = CMP.PROMPT_VERSION + 1 }))
   t('compare: outcomes may be null', CMP.validate({ ...REF, outcomes: null }, SCH).length === 0)
   const CP = renderCompare({ sections, groups, ref: REF, card: CARD, esc, fmt, docPage })
-  t('compare page: links back to the picker and carries both themes', CP.includes('href="index.html"') && (CP.match(/--bg:/g) || []).length === 3)
+  t('compare page: links back to the picker and carries both themes', CP.includes('href="picker.html"') && (CP.match(/--bg:/g) || []).length === 3)
+  // ---------- landing page: structure, chat starter, basics check ----------
+  const QS = START.QUICK, ST = renderStart({ byId, esc, fmt, docPage }), CK = START.checkPrompt(byId)
+  t('basics check: weights sum to 100', QS.reduce((n, q) => n + q.weight, 0) === 100)
+  t('basics check: ids unique, every fix is a picker section', new Set(QS.map(q => q.id)).size === QS.length && QS.every(q => byId[q.fix]))
+  t('structure: five parts, every linked section exists', START.STRUCTURE.length === 5 && START.STRUCTURE.every(x => x.sections.every(id => byId[id])))
+  t('basics check: all passed = 100, none = 0', START.score(QS.map(q => q.id)) === 100 && START.score([]) === 0)
+  t('basics check: top fixes by weight, one per page, at most 3', START.topFixes([]).map(q => q.fix).join() === 'instructions,quality-gate,memory')
+  t('control: a passed check is not offered as a fix', !START.topFixes(['test-gate']).some(q => q.id === 'test-gate'))
+  t('check prompt: every check and every fix link is in it', QS.every(q => CK.includes(q.check)) && [...new Set(QS.map(q => q.fix))].every(f => CK.includes('picker.html#s-' + f)))
+  t('badge: page template and prompt agree', (() => { const m = ST.match(/const badge=score=>("[^\n]*?")\.replaceAll/); if (!m) return false; const tpl = JSON.parse(m[1]); return [0, 64, 95].every(n => tpl.replaceAll('{S}', n).replaceAll('{C}', START.badgeColor(n)) === START.badge(n)) })())
+  t('badge: colors at the edges', START.badgeColor(80) === 'brightgreen' && START.badgeColor(79) === 'yellow' && START.badgeColor(49) === 'orange')
+  t('landing: old picker links (#s-) are forwarded first thing', ST.indexOf(REDIRECT) > 0 && ST.indexOf(REDIRECT) < ST.indexOf('<h1>'))
+  t('landing: no network call in its script', !/fetch\(|XMLHttpRequest|sendBeacon|<img/.test(ST))
+  t('landing: links the picker, compare, why and both sections', ['href="picker.html"', 'href="compare.html"', 'href="why.html"', 'id="chat"', 'id="code"'].every(x => ST.includes(x)))
   t('compare page: no network call in its script except the share link', !/fetch\(|XMLHttpRequest|sendBeacon/.test(CP))
   t('picker page links the compare page', PAGE_SRC.includes('href="compare.html"'))
   // leak matcher: in-memory controls (no names file needed)
@@ -299,7 +317,7 @@ if (process.argv.includes('--selftest')) {
       t('leak case: the failed build wrote no file', fs.readdirSync(r.out).length === 0)
     }
     const clean = build([])
-    t('leak case: the clean build passes the same check and writes both pages', clean.status === 0 && /leak check: 0 names/.test(clean.stdout) && ['why.html', 'conduct.html', 'index.html'].every(f => fs.existsSync(path.join(clean.out, f))))
+    t('leak case: the clean build passes the same check and writes both pages', clean.status === 0 && /leak check: 0 names/.test(clean.stdout) && ['why.html', 'conduct.html', 'index.html', 'picker.html'].every(f => fs.existsSync(path.join(clean.out, f))))
     fs.rmSync(tmp, { recursive: true, force: true }); leakRun = true
   }
   console.log(fail ? `${fail} of ${ran} FAILED` : `selftest ${ran}/${ran} ok` + (leakRun ? ' (leak case included)' : ' · leak case NOT RUN: pass --names <file>'))
@@ -312,6 +330,7 @@ const docs = [['why.html', renderWhy(why)], ['conduct.html', renderConduct(rules
 { const miss = sections.filter(s => !CMP.CHECKS[s.id]).map(s => s.id); if (miss.length) { console.log('build FAILED: no report check for ' + miss.join(', ')); process.exit(1) } }
 const promptMd = CMP.prompt(sections)
 docs.push(['report-prompt.md', promptMd])
+docs.push(['index.html', renderStart({ byId, esc, fmt, docPage })], ['check-prompt.md', START.checkPrompt(byId)])
 const NAMES = opt('--names')
 if (NAMES) {
   const names = loadNames(NAMES); let leaks = 0
@@ -348,7 +367,7 @@ const html = fs.readFileSync(path.join(__dirname, 'page.html'), 'utf8')
   .replace('/*DATA*/', () => `const KIT=${data};\nconst HEADER=${JSON.stringify(HEADER)};\nconst PHASE0=${JSON.stringify(PHASE0)};\nconst PHASE23=${JSON.stringify(PHASE23)};\n${fn}`)
 // ---------- standalone site (GitHub Pages): same page, with the document skeleton the Artifact host adds ----------
 const SITE = OUT
-fs.writeFileSync(path.join(SITE, 'index.html'),
+fs.writeFileSync(path.join(SITE, 'picker.html'),
   '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n' +
   '<meta name="description" content="Pick parts of a Claude Code environment by what you want them for, and copy a step-by-step setup prompt.">\n' +
   '<style>body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>\n' +
@@ -362,8 +381,10 @@ fs.writeFileSync(path.join(SITE, 'README.md'), [
   '# Claude Code Harness', '',
   'Pick parts of a personal Claude Code environment by what you want them for. The page assembles a',
   'step-by-step setup prompt you paste into Claude Code in your workspace folder.', '',
-  '- Open the page: see the Pages link in this repo\'s About box.',
+  '- Open the page: see the Pages link in this repo\'s About box. It starts with the structure in five parts, a starter for the Claude app, and a one-minute basics check for Claude Code.',
+  '- Pick parts by what you want them for: [picker.html](picker.html).',
   '- Every section, its files and how it works, plus the full prompt: [full-snapshot.md](full-snapshot.md).',
+  '- The essay behind it: [Augmenting a person vs. a person operating apps](' + why.articleUrl + ').',
   '- Why this setup exists: [why.html](why.html). The rules the agent works under, as a checklist: [conduct.html](conduct.html).',
   '- Compare your own setup with this one: [compare.html](compare.html). Read-only prompt, JSON profile, optional sharing via an issue form.', '',
   'Static pages, no tracking. Your picks stay in your own browser.', '',

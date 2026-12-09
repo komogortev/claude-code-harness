@@ -1,5 +1,5 @@
 // Single source for the Claude Code Harness: every section of the environment, by intent.
-// build.js turns this into index.html (the selector page) and full-snapshot.md.
+// build.js turns this into picker.html (the selector page) and full-snapshot.md.
 // Privacy: generic mechanisms only. No names, addresses, institutions, ids, repo names or local paths.
 // level: core = most people want it · useful = common add-on · advanced = only if you feel the gap.
 // needs: section ids that must be built first (auto-selected in the page).
