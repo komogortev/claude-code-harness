@@ -67,9 +67,9 @@ $('compare-btn').onclick=()=>{
   current=p; $('profile-msg').textContent='Valid profile, prompt version '+p.meta.prompt_version+'.'; $('share-btn').disabled=false;
   const r=D.ref, rank={present:3,partial:2,unknown:1,absent:0}, mark=s=>({present:'yes',partial:'partly',absent:'no',unknown:'?'}[s]);
   const shown=s=>s.evidence==='self-report'?mark(s.status)+' (said, not seen)':mark(s.status);
-  const rows=D.sections.map(s=>{const y=p.sections[s.id],o=r.sections[s.id];const gap=rank[y.status]<rank[o.status]&&y.status!=='unknown';
+  const UNK={status:'unknown',evidence:'self-report'};const rows=D.sections.map(s=>{const y=p.sections[s.id]||UNK,o=r.sections[s.id]||UNK;const gap=rank[y.status]<rank[o.status]&&y.status!=='unknown';
     return '<tr><td><a href="picker.html#s-'+s.id+'">'+h(s.intent)+'</a></td><td data-h="You">'+h(shown(y))+'</td><td data-h="Us">'+h(mark(o.status))+'</td><td data-h="">'+(gap?'<a href="picker.html#s-'+s.id+'">add it</a>':'')+'</td></tr>'});
-  const you=D.sections.filter(s=>p.sections[s.id].status==='present'&&p.sections[s.id].evidence!=='self-report').length, us=D.sections.filter(s=>r.sections[s.id].status==='present').length;
+  const you=D.sections.filter(s=>(p.sections[s.id]||UNK).status==='present'&&(p.sections[s.id]||UNK).evidence!=='self-report').length, us=D.sections.filter(s=>(r.sections[s.id]||UNK).status==='present').length;
   const dims=D.dims.map(d=>'<tr><td>'+h(d.name)+'</td><td data-h="You"><code>'+h(p.dimensions[d.id].strategy)+'</code></td><td data-h="Us"><code>'+h(r.dimensions[d.id].strategy)+'</code></td></tr>').join('');
   const lay=D.layers.map(l=>'<tr><td><code>'+l+'</code></td><td data-h="You">'+(p.layers[l].present?p.layers[l].kb+' KB':'absent')+'</td><td data-h="Us">'+(r.layers[l].present?r.layers[l].kb+' KB':'absent')+'</td></tr>').join('');
   const pc=x=>x==null?'n/a':Math.round(x*100)+'%', yo=p.outcomes, ro=r.outcomes;

@@ -14,7 +14,7 @@ const STRUCTURE = [
   { id: 'status', title: 'Where things stand', what: 'Every session starts knowing the state of your work.',
     chat: 'A one-paragraph status per ongoing thing, kept in project knowledge.', code: 'A hook that prints a status digest when a session starts.', sections: ['orientation', 'prompt-tags'] },
   { id: 'guardrails', title: 'Guardrails', what: 'Checks that run every time, instead of reminders Claude may forget.',
-    chat: 'A short "always ask me before" list in the instructions.', code: 'Hooks that block risky writes and run your tests before a turn ends.', sections: ['contracts', 'quality-gate', 'never-read'] },
+    chat: 'A short "always ask me before" list in the instructions.', code: 'Hooks that block risky writes and run your tests before a turn ends.', sections: ['contracts', 'action-guard', 'quality-gate', 'never-read'] },
   { id: 'routines', title: 'Routines', what: 'What you do every day becomes one command.',
     chat: 'Saved prompts for your weekly review and your daily plan.', code: 'Skills for commit, status and session close; scheduled tasks.', sections: ['lifecycle', 'scheduled', 'routines'] },
 ]

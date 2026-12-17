@@ -207,6 +207,29 @@ module.exports = {
       ],
     },
     {
+      id: "action-guard", group: "safety", level: "useful", needs: ["instructions"],
+      intent: "Stop Claude from sending, sharing or deleting through my connected apps",
+      purpose: "One hook in front of every connector tool (mail, files, calendar, docs). A policy file says deny, ask or allow per tool, and an unlisted tool whose name sounds like a write asks first.",
+      files: [
+        "~/.claude/hooks/action-guard.js (PreToolUse on `mcp__.*`, registered in your user settings so it covers every project)",
+        "~/.claude/hooks/action-guard.policy.json (per server: deny / ask / allow lists with `*` globs, plus a list of write verbs)",
+        "~/.claude/state/action-guard/unclassified.jsonl (tools of unknown servers that no entry covered, to sort later)",
+      ],
+      how: [
+        "Runs before every `mcp__<server>__<tool>` call. The server is matched by its id first; the name prefix is only the fallback.",
+        "**deny** blocks the call with a reason the agent reads (send, reply, forward, trash, relabel in mail). **ask** gives you a permission prompt (share a file, create an event). **allow** lets reads pass silently.",
+        "A tool the policy does not list, whose name carries a write verb (send, delete, create, update, share ...), becomes ask. Unknown read tools pass and are logged as unclassified.",
+        "When nobody is there to answer (bypass-permissions mode, unattended runs), ask becomes deny: an unattended run never gets an implicit yes.",
+        "Fails closed: unreadable hook input or a broken policy file blocks the call instead of letting it through.",
+        "A narrow exception is a rule, not a blanket allow: for example, allow a messaging tool only when its target field matches a pattern you approved.",
+      ],
+      step: [
+        "List my connected MCP servers and their tools. Propose a policy: every tool that sends, shares, deletes or changes something outside this machine is deny or ask; reads are allow. I correct it.",
+        "Write `action-guard.js` and the policy file. Before registering it, write its selftest: a send tool is denied, an ask tool becomes deny in bypass mode, an unlisted `*_delete` tool asks, a read tool is never denied, a broken policy file blocks. Run it.",
+        "Register it in `~/.claude/settings.json` as a PreToolUse hook on `mcp__.*`, then show me one real call it denied and one it allowed.",
+      ],
+    },
+    {
       id: "admin-session", group: "safety", level: "advanced", needs: ["contracts"],
       intent: "Unlock rule changes only from my own terminal",
       purpose: "Upgrades the contract guard: protected files change only in an admin session you unlock yourself with a PIN. No chat message, file or other session can unlock it.",
@@ -260,19 +283,22 @@ module.exports = {
       files: [
         "<workspace>/ai-env/features.json (one entry per system)",
         "<workspace>/ai-env/features-check.js (ownership check + selftest)",
-        "<workspace>/ai-env/register.md (top-level folders: mapped / kept / proposed, with re-entry)",
+        "<workspace>/ai-env/register.md (one row per top-level folder, skill, scheduled task and agent: mapped / kept / proposed, with re-entry)",
+        "<workspace>/ai-env/register-scan.js (the register scanner: one digest line per session, `--evidence` for the weekly audit)",
       ],
       how: [
         "Each system: id, one-line purpose, components (hooks, skills, scheduled tasks, scripts, key files), contracts it touches, status (live / parked / disabled / experimental).",
         "The check walks the real folders: a hook, skill, task or script no system owns is UNOWNED; one owned twice is flagged too.",
-        "Top-level folders get a row: mapped (a project), kept (reason), or proposed for removal (with the condition that would clear it).",
+        "Top-level folders, skills, scheduled tasks and agents each get a register row: mapped (a project), kept (reason), or proposed for removal (with the condition that would clear it).",
+        "The register scanner prints one line each session (`workspace register — N items, N unmapped`) and only argues: it never moves or deletes anything. `--evidence` adds git activity, size, references and invocations per item for the weekly audit.",
         "The digest prints one line: `features — N systems, N unowned`. A new file nobody registered shows up the next session.",
         "Describing your setup to anyone (or building a template of it) starts from this list, not from memory.",
       ],
       step: [
         "Walk my hooks, skills, scheduled tasks and harness scripts. Propose a `features.json` grouping them into systems; I correct the grouping.",
         "Write `features-check.js`: every component owned exactly once; every listed file exists. Selftest: a planted unowned hook and a missing file are both caught.",
-        "List my top-level workspace folders in `register.md` as mapped / kept / proposed. Nothing is deleted; proposals wait for my yes.",
+        "List my top-level workspace folders, skills, scheduled tasks and agents in `register.md` as mapped / kept / proposed. Nothing is deleted; proposals wait for my yes.",
+        "Write `register-scan.js` with `--selftest`: a planted folder with no row and a planted skill with no row are both reported; a fully mapped tree reports none.",
         "Add the `features —` line to the digest and the check to weekly housekeeping, if those exist.",
       ],
     },
@@ -608,6 +634,27 @@ module.exports = {
       ],
     },
     {
+      id: "pr-triage", group: "auto", level: "useful", needs: ["scheduled"],
+      intent: "See every open pull request that needs me, once a week",
+      purpose: "A scheduled task reads the open pull requests across your repos and writes one report: needs action, ready to merge, stale. It never merges, comments or pushes.",
+      files: [
+        "~/.claude/scheduled-tasks/pr-triage-weekly/SKILL.md (one self-contained prompt)",
+        "the weekly report (the task's run output, or a dated file it writes)",
+      ],
+      how: [
+        "Per repo: each open PR with its CI status, mergeability, age, and any review finding still unresolved.",
+        "Report: **Needs action** (failing CI, conflicts, review findings) · **Ready to merge** · **Stale** (no activity for 14+ days) · one bottom line, \"all quiet\" when nothing needs you.",
+        "Nobody is there to approve a command, so the prompt allows only simple read commands that start with `gh pr`, `gh repo` or `git -C`: one per call, no pipes, chaining or redirects. A command outside those forms is refused, and an unattended run that hits one ends with no report.",
+        "A refused call is never retried: the report is written from what the run has, and the command is listed under `CHECK BROKEN`.",
+        "Report only. Merging, closing and commenting stay yours.",
+      ],
+      step: [
+        "Ask which GitHub account and repos to cover. Check that `gh` is signed in with one `gh repo list`.",
+        "Write the task prompt with the command rules and report format above. Run it once while I watch, and fix every command that was refused.",
+        "Schedule it weekly. After its first unattended run, open the report with me: the task counts as live only once a report has arrived.",
+      ],
+    },
+    {
       id: "routines", group: "auto", level: "useful", needs: ["orientation"],
       intent: "Have a planned daily hour instead of \"what should I do?\"",
       purpose: "Sessions start from a profile: a time budget, inputs, a gate that sends you to chores when something is due, and a close that records the run.",
@@ -643,6 +690,52 @@ module.exports = {
     },
 
     // ---------------- growth ----------------
+    {
+      id: "harness-eval", group: "growth", level: "advanced", needs: ["inventory", "conduct"],
+      intent: "Measure whether my setup is actually helping",
+      purpose: "Scores your setup from your own session records (sessions finished, turns you had to type, cost, rule violations), keeps a dated history, and proposes a new metric when the setup grows a part that nothing measures.",
+      files: [
+        "<workspace>/ai-env/harness-score.js (read-only over your session transcripts; writes one JSON and an optional scorecard page)",
+        "<workspace>/ai-env/harness-eval.js (runs the score and the inventory check, appends a history row, writes metric proposals)",
+        "~/.claude/housekeeping/harness-eval/ (history.jsonl, proposals.json, latest.md)",
+      ],
+      how: [
+        "The score reads `~/.claude/projects/*/*.jsonl` on your machine: per session its origin, model, how many turns you typed, whether it ended in a commit or a PR, and its cost. No message text or titles reach the output; a session is keyed by date and a short id.",
+        "Rule health comes from the conduct rules' first and last violated dates: a rule that keeps being violated is a candidate for a hook.",
+        "The eval wraps the measures you already have (score, inventory check, the compare report if you ran it), keeps their headline figures, and appends one dated row per run, even when a source failed.",
+        "Coverage: each system, conduct rule and always-ask class is checked for a metric watching it. A new item with none yields one proposal: what grew, a candidate signal, its data source, and the known positive that would prove it works.",
+        "Proposals are inert until you accept or decline them. The script never edits a metric by itself.",
+        "The first run is a baseline with no proposals. Run it on demand, for example when a session starts that will change your rules.",
+      ],
+      step: [
+        "Write `harness-score.js` over my transcripts, with `--selftest` first: a planted finished session and a planted abandoned one are classified right, and no message text reaches the output.",
+        "Run it and show me the headline figures and the three biggest outliers. I say which figures I trust.",
+        "Write `harness-eval.js`: history row, coverage from my inventory, proposals with `--accept` / `--decline`. Selftest: a planted new system with no metric yields exactly one proposal; a second run with no change yields none.",
+      ],
+    },
+    {
+      id: "outputs-registry", group: "growth", level: "advanced", needs: ["foundation"],
+      intent: "Keep the links between my public pages from quietly breaking",
+      purpose: "One registry of everything you publish (sites, repos, profiles, articles), grouped into products, with the links each page should carry. A check fetches every page and reports a missing link or a page that does not answer.",
+      files: [
+        "<workspace>/ai-env/outputs.json (outputs: one entry per public page and the links it should carry; products: which outputs each product owns)",
+        "<workspace>/ai-env/outputs-check.js (fetch and compare; `--line` for the digest, `--selftest`)",
+        "~/.claude/housekeeping/outputs/latest.md (the last report)",
+      ],
+      how: [
+        "Each link has a state and a reason: **live** must be on the page, **proposed** waits for you to publish it, **parked** is not checked.",
+        "A live link missing from its page is a gap. A page that does not answer 200 is unreachable. Both fail the check.",
+        "A proposed link that is already on the page is reported as **promote**: you published it, so flip it to live.",
+        "Pages behind a login are marked manual and never fetched. Links match by host and path, ignoring www, a trailing slash, index.html, query and hash.",
+        "Products: each names its pitch, its source repos and its public release repo. A public output that no product owns is flagged, so a new page cannot drift outside the structure.",
+        "The session digest prints one line from the cached result (no network at session start). The network check runs weekly or on demand.",
+      ],
+      step: [
+        "Ask me for my public pages and what I publish them as. Write `outputs.json`: each page, the links it should carry with state and reason, and a `products` block.",
+        "Write `outputs-check.js` with `--selftest` first: a planted missing live link is a gap, a proposed link found on its page is promote, a parked link is never counted, an output with no product is flagged.",
+        "Run it live once and show me the gaps. I decide what to publish; you never edit a public page.",
+      ],
+    },
     {
       id: "owner-model", group: "growth", level: "advanced", needs: ["memory", "instructions"],
       intent: "Have Claude learn how I think and decide",

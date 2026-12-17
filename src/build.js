@@ -272,6 +272,11 @@ if (process.argv.includes('--selftest')) {
   const P = CMP.prompt(sections)
   t('compare: the prompt lists every section and every dimension', ids.every(id => P.includes('`' + id + '`')) && CMP.DIMENSIONS.every(d => P.includes('`' + d.id + '`')))
   t('compare: our reference profile is valid', CMP.validate(REF, SCH).length === 0)
+  { const v1 = JSON.parse(JSON.stringify(REF)); CMP.ADDED_AFTER_V1.forEach(id => delete v1.sections[id])
+    t('compare: a profile made before the added sections is still valid', CMP.validate(v1, SCH).length === 0)
+    const v1bad = JSON.parse(JSON.stringify(v1)); delete v1bad.sections.foundation
+    t('compare: a profile missing a v1 section is still invalid', CMP.validate(v1bad, SCH).some(e => /foundation/.test(e)))
+    t('compare: every added section is a real section', CMP.ADDED_AFTER_V1.every(id => byId[id])) }
   const badProfile = (mut) => { const p = JSON.parse(JSON.stringify(REF)); mut(p); return CMP.validate(p, SCH).length > 0 }
   t('control: an extra field is rejected', badProfile(p => { p.sections.foundation.note = 'x' }))
   t('control: a path in an enum slot is rejected', badProfile(p => { p.dimensions.D1.strategy = 'C:/Users/me/CLAUDE.md' }))
