@@ -277,6 +277,7 @@ if (process.argv.includes('--selftest')) {
     const v1bad = JSON.parse(JSON.stringify(v1)); delete v1bad.sections.foundation
     t('compare: a profile missing a v1 section is still invalid', CMP.validate(v1bad, SCH).some(e => /foundation/.test(e)))
     t('compare: every added section is a real section', CMP.ADDED_AFTER_V1.every(id => byId[id])) }
+  t('landing: the worked case links a real section and renders every step', byId[START.WORKED.section] && START.WORKED.steps.every(([h]) => renderStart({ byId, esc, fmt, docPage }).includes(esc(h))))
   const badProfile = (mut) => { const p = JSON.parse(JSON.stringify(REF)); mut(p); return CMP.validate(p, SCH).length > 0 }
   t('control: an extra field is rejected', badProfile(p => { p.sections.foundation.note = 'x' }))
   t('control: a path in an enum slot is rejected', badProfile(p => { p.dimensions.D1.strategy = 'C:/Users/me/CLAUDE.md' }))
@@ -378,6 +379,33 @@ docs.push(['picker.html',
   '<style>body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>\n' +
   html.replace(/<script>/, '</head>\n<body>\n<script>').replace(/(<div class="wrap">)/, '</head>\n<body>\n$1').replace(/<\/head>\n<body>\n(<script>)/, '$1') +
   '\n</body>\n</html>\n', KIT_VOCAB])
+docs.push(['README.md', [
+  '# Claude Code Harness', '',
+  'Pick parts of a personal Claude Code environment by what you want them for. The page assembles a',
+  'step-by-step setup prompt you paste into Claude Code in your workspace folder.', '',
+  '- Open the page: see the Pages link in this repo\'s About box. It starts with the structure in five parts, a starter for the Claude app, and a one-minute basics check for Claude Code.',
+  '- Pick parts by what you want them for: [picker.html](picker.html).',
+  '- Every section, its files and how it works, plus the full prompt: [full-snapshot.md](full-snapshot.md).',
+  '- The essay behind it: [Augmenting a person vs. a person operating apps](' + why.articleUrl + ').',
+  '- Why this setup exists: [why.html](why.html). The rules the agent works under, as a checklist: [conduct.html](conduct.html).',
+  '- Compare your own setup with this one: [compare.html](compare.html). Read-only prompt, JSON profile, optional sharing via an issue form.',
+  '- A worked example: [Own Opus](https://komogortev.github.io/own-opus/), a browser game alpha built with this structure.', '',
+  'Static pages, no tracking. Your picks stay in your own browser.', '',
+  '## Install in 10 minutes', '',
+  'Ten minutes gets you the first two parts working and a plan for the rest. Each later part is one more step, at your pace.', '',
+  'You need: Claude Code (desktop app or terminal), Node.js 18 or newer for the hooks and scripts, git, and one folder that holds your projects.', '',
+  '1. **Check what you have (1 min).** Open Claude Code in your projects folder and paste [check-prompt.md](check-prompt.md). It only reads, and prints a basics score, your top 3 fixes and a badge line.',
+  '2. **Pick (2 min).** Open the picker, press **Core only**, then untick everything except `instructions` and `memory` (their base step is added for you). Press copy.',
+  '3. **Probe (2 min).** Paste the prompt into Claude Code in the same folder. Phase 0 reads your setup, changes nothing, and prints one row per step: what exists, create / merge / skip, risk. It backs up every file it would touch to `~/.claude/backup-<date>/`, then stops. Approve rows by number.',
+  '4. **Build (4 min).** Phase 1 builds one step per turn: it shows what it created, runs the step\'s check, and waits for "next". Every script gets a selftest with a case that must fail, run before the real run.',
+  '5. **Verify (1 min).** Start a new session (hooks load only at session start). Phase 2 re-runs each check and marks one it could not run as CHECK BROKEN, never ok. Run the check prompt again: the score goes up.', '',
+  'Next: come back to the picker for one part at a time. Good second picks: `orientation` (a status digest at session start), `conduct` (rules from mistakes), `versioning` (a history of your setup, so every change can be undone).', '',
+  'To undo: Phase 3 lists every file built and the backup folder for anything it merged or replaced. Nothing is installed outside `~/.claude` and your projects folder.', '',
+  '## Build this site', '',
+  'Edit `src/sections.js`, `src/why.js`, `src/rules.js` or `src/start.js`, then run `node src/build.js` (or `--selftest`).',
+  'Pass `--names <file>` with a private list of names, kept outside this repo, to fail the build if one reaches any page.', '',
+  '## Licence', '',
+  'MIT. See [LICENSE](LICENSE).', ''].join('\n')])
 const NAMES = opt('--names')
 if (NAMES) {
   const names = loadNames(NAMES); let leaks = 0
@@ -393,18 +421,4 @@ for (const [f, text] of docs) fs.writeFileSync(path.join(SITE, f), text)
 fs.mkdirSync(path.join(SITE, 'schema'), { recursive: true })
 fs.writeFileSync(path.join(SITE, 'schema', 'harness-profile-1.json'), JSON.stringify(CMP.schema(sections.map(s => s.id)), null, 1) + '\n')
 fs.copyFileSync(path.join(__dirname, 'harness-outcomes.js'), path.join(SITE, 'harness-outcomes.js'))
-fs.writeFileSync(path.join(SITE, 'README.md'), [
-  '# Claude Code Harness', '',
-  'Pick parts of a personal Claude Code environment by what you want them for. The page assembles a',
-  'step-by-step setup prompt you paste into Claude Code in your workspace folder.', '',
-  '- Open the page: see the Pages link in this repo\'s About box. It starts with the structure in five parts, a starter for the Claude app, and a one-minute basics check for Claude Code.',
-  '- Pick parts by what you want them for: [picker.html](picker.html).',
-  '- Every section, its files and how it works, plus the full prompt: [full-snapshot.md](full-snapshot.md).',
-  '- The essay behind it: [Augmenting a person vs. a person operating apps](' + why.articleUrl + ').',
-  '- Why this setup exists: [why.html](why.html). The rules the agent works under, as a checklist: [conduct.html](conduct.html).',
-  '- Compare your own setup with this one: [compare.html](compare.html). Read-only prompt, JSON profile, optional sharing via an issue form.',
-  '- A worked example: [Own Opus](https://komogortev.github.io/own-opus/), a browser game alpha built with this structure.', '',
-  'Static pages, no tracking. Your picks stay in your own browser.', '',
-  'Edit `src/sections.js`, `src/why.js` or `src/rules.js`, then run `node src/build.js` (or `--selftest`).',
-  'Pass `--names <file>` with a private list of names, kept outside this repo, to fail the build if one reaches a page.', ''].join('\n'))
 console.log(`built ${sections.length} sections · html ${html.length} B · md ${md.join('\n').length} B · ` + docs.map(([f, x]) => `${f} ${x.length} B`).join(' · '))

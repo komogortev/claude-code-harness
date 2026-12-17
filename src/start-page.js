@@ -42,6 +42,13 @@ function renderStart({ byId, esc, fmt, docPage }) {
     '<p><label for="score">Score</label> <input id="score" type="number" min="0" max="100" inputmode="numeric" value="60"> <button type="button" id="copy-badge" class="ghost">Copy the badge line</button></p>',
     '<pre class="block small" id="badge-line"></pre></section>')
 
+  // worked case: a gate catching a defect, step by step
+  const W = S.WORKED
+  b.push(`<section id="worked"><h2>${esc(W.title)}</h2>`, `<p>${fmt(W.lede)}</p>`,
+    '<ol class="list">' + W.steps.map(([h, t]) => `<li><strong>${esc(h)}.</strong> ${fmt(t)}</li>`).join('') + '</ol>',
+    `<p>${fmt(W.rule)} <a href="picker.html#s-${W.section}">Set up the guard</a>.</p>`,
+    `<p class="note">${fmt(W.site)}</p></section>`)
+
   b.push('<h2>Going further</h2><ul class="list">',
     '<li><a href="picker.html">Pick parts by what you want them for</a>: a step-by-step setup prompt for any part.</li>',
     '<li><a href="compare.html">Compare your whole setup with ours</a>: for when you have built more than the basics.</li>',
