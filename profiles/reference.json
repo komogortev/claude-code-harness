@@ -229,6 +229,22 @@
   "coaching": {
    "status": "present",
    "evidence": "file"
+  },
+  "action-guard": {
+   "status": "present",
+   "evidence": "file"
+  },
+  "pr-triage": {
+   "status": "present",
+   "evidence": "file"
+  },
+  "harness-eval": {
+   "status": "present",
+   "evidence": "file"
+  },
+  "outputs-registry": {
+   "status": "present",
+   "evidence": "file"
   }
  },
  "outcomes": {

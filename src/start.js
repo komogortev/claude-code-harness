@@ -14,10 +14,27 @@ const STRUCTURE = [
   { id: 'status', title: 'Where things stand', what: 'Every session starts knowing the state of your work.',
     chat: 'A one-paragraph status per ongoing thing, kept in project knowledge.', code: 'A hook that prints a status digest when a session starts.', sections: ['orientation', 'prompt-tags'] },
   { id: 'guardrails', title: 'Guardrails', what: 'Checks that run every time, instead of reminders Claude may forget.',
-    chat: 'A short "always ask me before" list in the instructions.', code: 'Hooks that block risky writes and run your tests before a turn ends.', sections: ['contracts', 'quality-gate', 'never-read'] },
+    chat: 'A short "always ask me before" list in the instructions.', code: 'Hooks that block risky writes and run your tests before a turn ends.', sections: ['contracts', 'action-guard', 'quality-gate', 'never-read'] },
   { id: 'routines', title: 'Routines', what: 'What you do every day becomes one command.',
     chat: 'Saved prompts for your weekly review and your daily plan.', code: 'Skills for commit, status and session close; scheduled tasks.', sections: ['lifecycle', 'scheduled', 'routines'] },
 ]
+
+// worked case on the landing page: one gate, from the history of the setup this kit was taken from.
+// Every step states its evidence; figures are the test counts recorded when each change was made.
+const WORKED = {
+  title: 'Worked case: a guard that had to fail first',
+  lede: 'From the history of the setup this kit was taken from. A gate is only trusted once it has been seen to catch something.',
+  section: 'action-guard',
+  steps: [
+    ['The gap', 'An app update put mail, file, calendar and document connectors into every session, write tools included: send, reply, share, delete. The only thing between a session and "send" was a sentence in the instructions.'],
+    ['The known positive first', 'Twelve tests were written against an empty stub of the guard, and all twelve failed. That proves the tests can fail. Then the hook was written, and 12 of 12 passed.'],
+    ['Fail closed', 'A broken policy file or unreadable input blocks the call. A guard that crashes open is worse than none, because you believe it is there.'],
+    ['It caught a real call the same day', 'An unattended session tried a database write through a connector tool the policy did not list. The name carried a write verb, so the guard denied it, even though the person had asked for that write in the same turn. Nobody worked around it: whether to allow that write was the person\'s decision, not the agent\'s.'],
+    ['The exception was tested before it was written', 'Two days later the agent could not message its own side sessions, because the guard read "send" as a write. The fix allows that one tool only when its target looks like a session id. Four new tests failed against the old code (28 of 32), then passed (32 of 32). The same target on a mail send is still denied, and so are an email address, a URL and a missing target.'],
+  ],
+  rule: 'The pattern: write the case that must fail, watch it fail, then build. Every section in the picker ends with that step.',
+  site: 'The same rule applies to this site. Its build refuses any page that contains a name from a private list. A name planted in one of the picker\'s sections showed that two pages were not being checked, and the build passed. Now every page is checked, and the selftest plants a name in each page source and expects the build to fail and write nothing.',
+}
 
 // for the Claude app: paste into a Project's custom instructions; the knowledge list says what files to add
 const CHAT_STARTER = [
@@ -91,4 +108,4 @@ function checkPrompt(byId) {
   return L.join('\n') + '\n'
 }
 
-module.exports = { SITE, CHECK_VERSION, STRUCTURE, CHAT_STARTER, CHAT_KNOWLEDGE, QUICK, badge, badgeColor, score, topFixes, checkPrompt }
+module.exports = { SITE, CHECK_VERSION, STRUCTURE, CHAT_STARTER, CHAT_KNOWLEDGE, QUICK, badge, badgeColor, score, topFixes, checkPrompt, WORKED }

@@ -44,6 +44,7 @@ Paste this into Claude Code (or another coding agent) opened in the folder where
    - `intake`: Do projects have an INBOX file (docs/INBOX.md or similar) for incoming items, and a skill that routes notes into them? present: both. partial: one.
    - `conduct`: Is there a numbered rules file about the agent's own past mistakes (e.g. ~/.claude/rules/*.md) loaded every session? present: loaded now. partial: exists, not loaded.
    - `contracts`: Is a PreToolUse hook configured that blocks writes to the instructions or rules files? present: the hook file exists and is registered in settings. absent: none.
+   - `action-guard`: Is there a PreToolUse hook in front of connector (mcp__) tools, with a policy of deny / ask / allow per tool? present: hook and policy file. partial: permission rules in settings only, no hook.
    - `admin-session`: Can protected files be changed only after an unlock step the owner performs (a PIN, a signed grant)? present: the unlock mechanism exists on disk. absent: none.
    - `versioning`: Are ~/.claude skills, hooks and settings snapshotted into a local git repo? present: a repo whose last commit is within 14 days. partial: older. absent: none.
    - `inventory`: Is there one machine-readable list of every system in the setup, with a check that every hook and skill belongs to one entry? present: list and check. partial: list only.
@@ -63,8 +64,11 @@ Paste this into Claude Code (or another coding agent) opened in the folder where
    - `silo-catalog`: Are two or more private domain folders set up with written boundaries between them? present: yes. partial: one folder.
    - `silo-links`: Do private folders raise lines into a shared INBOX shape that the rest of the setup reads? present: yes. absent: none.
    - `scheduled`: Are there scheduled tasks with self-contained prompts? present: at least one active. absent: none.
+   - `pr-triage`: Is there a scheduled task that reports open pull requests across your repos? present: the task and a report from one of its runs. partial: the task exists but has never produced a report.
    - `routines`: Do sessions start from a named routine profile (time budget, inputs, gate)? present: a profile file and a skill that runs it. absent: none.
    - `housekeeping`: Is there a periodic audit of the setup's own config files for drift? present: a skill plus a schedule. partial: skill only.
+   - `harness-eval`: Is there a script that scores the setup from your own session records and keeps a dated history of the scores? present: script and at least one history row. partial: a score with no history.
+   - `outputs-registry`: Is there a registry of your public pages with a check that each page carries its expected links? present: registry and check. partial: registry only.
    - `owner-model`: Is there a private notes vault describing how the owner works, with claims marked stated or inferred? present: yes. absent: none.
    - `coaching`: Is there a queue of habits the owner wants to build, scored at session close? present: queue file plus scoring step. partial: queue only.
 
@@ -213,6 +217,10 @@ Print one JSON object in exactly this shape. Replace every `<...>` with one allo
    "status": "<one of: present | partial | absent | unknown>",
    "evidence": "<one of: file | hook-output | config-key | skill | self-report | none>"
   },
+  "action-guard": {
+   "status": "<one of: present | partial | absent | unknown>",
+   "evidence": "<one of: file | hook-output | config-key | skill | self-report | none>"
+  },
   "admin-session": {
    "status": "<one of: present | partial | absent | unknown>",
    "evidence": "<one of: file | hook-output | config-key | skill | self-report | none>"
@@ -289,11 +297,23 @@ Print one JSON object in exactly this shape. Replace every `<...>` with one allo
    "status": "<one of: present | partial | absent | unknown>",
    "evidence": "<one of: file | hook-output | config-key | skill | self-report | none>"
   },
+  "pr-triage": {
+   "status": "<one of: present | partial | absent | unknown>",
+   "evidence": "<one of: file | hook-output | config-key | skill | self-report | none>"
+  },
   "routines": {
    "status": "<one of: present | partial | absent | unknown>",
    "evidence": "<one of: file | hook-output | config-key | skill | self-report | none>"
   },
   "housekeeping": {
+   "status": "<one of: present | partial | absent | unknown>",
+   "evidence": "<one of: file | hook-output | config-key | skill | self-report | none>"
+  },
+  "harness-eval": {
+   "status": "<one of: present | partial | absent | unknown>",
+   "evidence": "<one of: file | hook-output | config-key | skill | self-report | none>"
+  },
+  "outputs-registry": {
    "status": "<one of: present | partial | absent | unknown>",
    "evidence": "<one of: file | hook-output | config-key | skill | self-report | none>"
   },

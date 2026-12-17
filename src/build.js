@@ -14,12 +14,13 @@
 //        node build.js --selftest [--names <file>]
 //                                           dependency, data and page checks; with --names also the leak case:
 //                                           a name planted in a temp copy of each page source must fail the build
-// Test-only overrides: --out <dir> (build into dir) · --why <file> · --rules <file> (alternate page sources)
+// Test-only overrides: --out <dir> (build into dir) · --why <file> · --rules <file> · --sections <file> (alternate page sources)
 'use strict'
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
-const { groups, sections } = require('./sections.js')
+const SECTIONS_SRC = (i => i >= 0 && process.argv[i + 1] ? path.resolve(process.argv[i + 1]) : path.join(__dirname, 'sections.js'))(process.argv.indexOf('--sections'))
+const { groups, sections } = require(SECTIONS_SRC)
 const argv = process.argv.slice(2)
 const opt = k => { const i = argv.indexOf(k); return i >= 0 && argv[i + 1] ? argv[i + 1] : null }
 const OUT = path.resolve(opt('--out') || path.join(__dirname, '..'))
@@ -42,6 +43,9 @@ const byId = Object.fromEntries(sections.map(s => [s.id, s]))
 // anything else (paths, hyphenated, dotted) matches case-sensitive as a substring.
 // kit vocabulary (every picker section uses it) and this repo's own public name
 const GENERIC = new Set(['apps', 'hooks', 'skills', 'routines', 'profiles', 'Projects', 'Users', 'owner', 'workspace', '.claude', 'settings.json', 'claude-code-harness'])
+// the two pages built from sections.js teach a setup: these words are its suggested folder, file and silo names there
+// (a kit reader's own setup repo, registry file, scheduler folder and silo kinds), not anyone's private store
+const KIT_VOCAB = new Set(['live', 'ai-env', 'features.json', 'scheduled-tasks', 'Finances', 'Household', 'Medical'])
 const SKIPKEYS = new Set(['schema', 'kind', 'visibility', 'scope'])
 function loadNames(file) {
   const names = new Set()
@@ -268,6 +272,12 @@ if (process.argv.includes('--selftest')) {
   const P = CMP.prompt(sections)
   t('compare: the prompt lists every section and every dimension', ids.every(id => P.includes('`' + id + '`')) && CMP.DIMENSIONS.every(d => P.includes('`' + d.id + '`')))
   t('compare: our reference profile is valid', CMP.validate(REF, SCH).length === 0)
+  { const v1 = JSON.parse(JSON.stringify(REF)); CMP.ADDED_AFTER_V1.forEach(id => delete v1.sections[id])
+    t('compare: a profile made before the added sections is still valid', CMP.validate(v1, SCH).length === 0)
+    const v1bad = JSON.parse(JSON.stringify(v1)); delete v1bad.sections.foundation
+    t('compare: a profile missing a v1 section is still invalid', CMP.validate(v1bad, SCH).some(e => /foundation/.test(e)))
+    t('compare: every added section is a real section', CMP.ADDED_AFTER_V1.every(id => byId[id])) }
+  t('landing: the worked case links a real section and renders every step', byId[START.WORKED.section] && START.WORKED.steps.every(([h]) => renderStart({ byId, esc, fmt, docPage }).includes(esc(h))))
   const badProfile = (mut) => { const p = JSON.parse(JSON.stringify(REF)); mut(p); return CMP.validate(p, SCH).length > 0 }
   t('control: an extra field is rejected', badProfile(p => { p.sections.foundation.note = 'x' }))
   t('control: a path in an enum slot is rejected', badProfile(p => { p.dimensions.D1.strategy = 'C:/Users/me/CLAUDE.md' }))
@@ -307,17 +317,24 @@ if (process.argv.includes('--selftest')) {
       return { out, ...spawnSync(process.execPath, [__filename, '--names', path.resolve(NAMES), '--out', out, ...extra], { encoding: 'utf8' }) } }
     t('names list loads (' + names.length + ' names)', names.length > 0 && names.includes(planted))
     t('generic silo kinds are not names', !findLeaks('a finances silo, a household silo, a medical silo', names).length)
+    // sections.js pages allow KIT_VOCAB, so their plant must be a name outside it; a KIT_VOCAB name planted in
+    // why.js must still fail (the allowance is scoped to the two sections pages)
+    const plantedKit = KIT_VOCAB.has(planted) ? names.find(n => !KIT_VOCAB.has(n) && /^[A-Za-z][\w-]+$/.test(n)) : planted
+    const vocabName = names.find(n => KIT_VOCAB.has(n))
     const plants = [['why.js', WHY_SRC, '--why', 'module.exports.thesis[0] += " ' + planted + '"'],
-                    ['rules.js', RULES_SRC, '--rules', 'module.exports.groups[0].rules[0].check += " ' + planted + '"']]
+                    ['rules.js', RULES_SRC, '--rules', 'module.exports.groups[0].rules[0].check += " ' + planted + '"'],
+                    ['sections.js', SECTIONS_SRC, '--sections', 'module.exports.sections[0].purpose += " ' + plantedKit + '"'],
+                    ['sections.js (step text)', SECTIONS_SRC, '--sections', 'module.exports.sections[module.exports.sections.length - 1].step.push(' + JSON.stringify(plantedKit) + ')']]
+    if (vocabName) plants.push(['why.js (kit vocabulary outside the sections pages)', WHY_SRC, '--why', 'module.exports.thesis[0] += " ' + vocabName + '"'])
     for (const [label, src, flag, stmt] of plants) {
-      const copy = path.join(tmp, label)
+      const copy = path.join(tmp, label.replace(/[^\w.]+/g, '_') + (label.endsWith('.js') ? '' : '.js'))
       fs.writeFileSync(copy, fs.readFileSync(src, 'utf8') + '\n' + stmt + '\n')
       const r = build([flag, copy])
       t('leak case: a store id planted in ' + label + ' fails the build', r.status === 1 && /LEAK/.test(r.stdout + r.stderr))
       t('leak case: the failed build wrote no file', fs.readdirSync(r.out).length === 0)
     }
     const clean = build([])
-    t('leak case: the clean build passes the same check and writes both pages', clean.status === 0 && /leak check: 0 names/.test(clean.stdout) && ['why.html', 'conduct.html', 'index.html', 'picker.html'].every(f => fs.existsSync(path.join(clean.out, f))))
+    t('leak case: the clean build passes the same check and writes every page', clean.status === 0 && /leak check: 0 names/.test(clean.stdout) && ['why.html', 'conduct.html', 'index.html', 'picker.html', 'full-snapshot.md'].every(f => fs.existsSync(path.join(clean.out, f))))
     fs.rmSync(tmp, { recursive: true, force: true }); leakRun = true
   }
   console.log(fail ? `${fail} of ${ran} FAILED` : `selftest ${ran}/${ran} ok` + (leakRun ? ' (leak case included)' : ' · leak case NOT RUN: pass --names <file>'))
@@ -331,17 +348,6 @@ const docs = [['why.html', renderWhy(why)], ['conduct.html', renderConduct(rules
 const promptMd = CMP.prompt(sections)
 docs.push(['report-prompt.md', promptMd])
 docs.push(['index.html', renderStart({ byId, esc, fmt, docPage })], ['check-prompt.md', START.checkPrompt(byId)])
-const NAMES = opt('--names')
-if (NAMES) {
-  const names = loadNames(NAMES); let leaks = 0
-  for (const [f, text] of docs) {
-    const hits = findLeaks(text, names)
-    if (hits.length) { leaks += hits.length; console.log(`LEAK in ${f}: ` + hits.map(([n, c]) => `${n} x${c}`).join(', ')) }
-  }
-  if (leaks) { console.log(`build FAILED: ${leaks} private name(s) in the pages above; nothing written`); process.exit(1) }
-  console.log(`leak check: 0 names (of ${names.length}) in ${docs.map(d => d[0]).join(', ')}`)
-} else console.log('leak check: not run (pass --names <file> to gate why.html and conduct.html)')
-
 // ---------- markdown: full snapshot ----------
 const md = ['# Claude Code Harness: full setup snapshot', '',
   'Every section of one personal Claude Code setup, grouped by what you want it for.',
@@ -358,7 +364,7 @@ for (const [g, gname] of groups) {
   }
 }
 md.push('---', '', '## Full setup prompt (every section)', '', '```text', assemble(sections.map(s => s.id), sections, Object.fromEntries(sections.filter(s => s.options).map(s => [s.id, s.options.map(o => o.id)]))), '```', '')
-fs.writeFileSync(path.join(OUT, 'full-snapshot.md'), md.join('\n'))
+docs.push(['full-snapshot.md', md.join('\n'), KIT_VOCAB])
 
 // ---------- html: selector ----------
 const data = JSON.stringify({ groups, sections }).replace(/</g, '\\u003c')
@@ -367,17 +373,13 @@ const html = fs.readFileSync(path.join(__dirname, 'page.html'), 'utf8')
   .replace('/*DATA*/', () => `const KIT=${data};\nconst HEADER=${JSON.stringify(HEADER)};\nconst PHASE0=${JSON.stringify(PHASE0)};\nconst PHASE23=${JSON.stringify(PHASE23)};\n${fn}`)
 // ---------- standalone site (GitHub Pages): same page, with the document skeleton the Artifact host adds ----------
 const SITE = OUT
-fs.writeFileSync(path.join(SITE, 'picker.html'),
+docs.push(['picker.html',
   '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n' +
   '<meta name="description" content="Pick parts of a Claude Code environment by what you want them for, and copy a step-by-step setup prompt.">\n' +
   '<style>body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>\n' +
   html.replace(/<script>/, '</head>\n<body>\n<script>').replace(/(<div class="wrap">)/, '</head>\n<body>\n$1').replace(/<\/head>\n<body>\n(<script>)/, '$1') +
-  '\n</body>\n</html>\n')
-for (const [f, text] of docs) fs.writeFileSync(path.join(SITE, f), text)
-fs.mkdirSync(path.join(SITE, 'schema'), { recursive: true })
-fs.writeFileSync(path.join(SITE, 'schema', 'harness-profile-1.json'), JSON.stringify(CMP.schema(sections.map(s => s.id)), null, 1) + '\n')
-fs.copyFileSync(path.join(__dirname, 'harness-outcomes.js'), path.join(SITE, 'harness-outcomes.js'))
-fs.writeFileSync(path.join(SITE, 'README.md'), [
+  '\n</body>\n</html>\n', KIT_VOCAB])
+docs.push(['README.md', [
   '# Claude Code Harness', '',
   'Pick parts of a personal Claude Code environment by what you want them for. The page assembles a',
   'step-by-step setup prompt you paste into Claude Code in your workspace folder.', '',
@@ -389,6 +391,34 @@ fs.writeFileSync(path.join(SITE, 'README.md'), [
   '- Compare your own setup with this one: [compare.html](compare.html). Read-only prompt, JSON profile, optional sharing via an issue form.',
   '- A worked example: [Own Opus](https://komogortev.github.io/own-opus/), a browser game alpha built with this structure.', '',
   'Static pages, no tracking. Your picks stay in your own browser.', '',
-  'Edit `src/sections.js`, `src/why.js` or `src/rules.js`, then run `node src/build.js` (or `--selftest`).',
-  'Pass `--names <file>` with a private list of names, kept outside this repo, to fail the build if one reaches a page.', ''].join('\n'))
+  '## Install in 10 minutes', '',
+  'Ten minutes gets you the first two parts working and a plan for the rest. Each later part is one more step, at your pace.', '',
+  'You need: Claude Code (desktop app or terminal), Node.js 18 or newer for the hooks and scripts, git, and one folder that holds your projects.', '',
+  '1. **Check what you have (1 min).** Open Claude Code in your projects folder and paste [check-prompt.md](check-prompt.md). It only reads, and prints a basics score, your top 3 fixes and a badge line.',
+  '2. **Pick (2 min).** Open the picker, press **Core only**, then untick everything except `instructions` and `memory` (their base step is added for you). Press copy.',
+  '3. **Probe (2 min).** Paste the prompt into Claude Code in the same folder. Phase 0 reads your setup, changes nothing, and prints one row per step: what exists, create / merge / skip, risk. It backs up every file it would touch to `~/.claude/backup-<date>/`, then stops. Approve rows by number.',
+  '4. **Build (4 min).** Phase 1 builds one step per turn: it shows what it created, runs the step\'s check, and waits for "next". Every script gets a selftest with a case that must fail, run before the real run.',
+  '5. **Verify (1 min).** Start a new session (hooks load only at session start). Phase 2 re-runs each check and marks one it could not run as CHECK BROKEN, never ok. Run the check prompt again: the score goes up.', '',
+  'Next: come back to the picker for one part at a time. Good second picks: `orientation` (a status digest at session start), `conduct` (rules from mistakes), `versioning` (a history of your setup, so every change can be undone).', '',
+  'To undo: Phase 3 lists every file built and the backup folder for anything it merged or replaced. Nothing is installed outside `~/.claude` and your projects folder.', '',
+  '## Build this site', '',
+  'Edit `src/sections.js`, `src/why.js`, `src/rules.js` or `src/start.js`, then run `node src/build.js` (or `--selftest`).',
+  'Pass `--names <file>` with a private list of names, kept outside this repo, to fail the build if one reaches any page.', '',
+  '## Licence', '',
+  'MIT. See [LICENSE](LICENSE).', ''].join('\n')])
+const NAMES = opt('--names')
+if (NAMES) {
+  const names = loadNames(NAMES); let leaks = 0
+  for (const [f, text, allow] of docs) {
+    const hits = findLeaks(text, allow ? names.filter(n => !allow.has(n)) : names)
+    if (hits.length) { leaks += hits.length; console.log(`LEAK in ${f}: ` + hits.map(([n, c]) => `${n} x${c}`).join(', ')) }
+  }
+  if (leaks) { console.log(`build FAILED: ${leaks} private name(s) in the pages above; nothing written`); process.exit(1) }
+  console.log(`leak check: 0 names (of ${names.length}) in ${docs.map(d => d[0]).join(', ')}`)
+} else console.log('leak check: not run (pass --names <file> to gate every page)')
+
+for (const [f, text] of docs) fs.writeFileSync(path.join(SITE, f), text)
+fs.mkdirSync(path.join(SITE, 'schema'), { recursive: true })
+fs.writeFileSync(path.join(SITE, 'schema', 'harness-profile-1.json'), JSON.stringify(CMP.schema(sections.map(s => s.id)), null, 1) + '\n')
+fs.copyFileSync(path.join(__dirname, 'harness-outcomes.js'), path.join(SITE, 'harness-outcomes.js'))
 console.log(`built ${sections.length} sections · html ${html.length} B · md ${md.join('\n').length} B · ` + docs.map(([f, x]) => `${f} ${x.length} B`).join(' · '))

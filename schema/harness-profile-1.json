@@ -896,6 +896,34 @@
       }
      }
     },
+    "action-guard": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
     "admin-session": {
      "type": "object",
      "additionalProperties": false,
@@ -1428,6 +1456,34 @@
       }
      }
     },
+    "pr-triage": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
     "routines": {
      "type": "object",
      "additionalProperties": false,
@@ -1457,6 +1513,62 @@
      }
     },
     "housekeeping": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "harness-eval": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "status",
+      "evidence"
+     ],
+     "properties": {
+      "status": {
+       "enum": [
+        "present",
+        "partial",
+        "absent",
+        "unknown"
+       ]
+      },
+      "evidence": {
+       "enum": [
+        "file",
+        "hook-output",
+        "config-key",
+        "skill",
+        "self-report",
+        "none"
+       ]
+      }
+     }
+    },
+    "outputs-registry": {
      "type": "object",
      "additionalProperties": false,
      "required": [

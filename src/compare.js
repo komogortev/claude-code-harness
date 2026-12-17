@@ -5,6 +5,8 @@
 'use strict'
 const PROMPT_VERSION = 1
 const SCHEMA_ID = 'harness-profile/1'
+// sections added after the v1 schema shipped: optional in a profile, so a profile made before them stays valid
+const ADDED_AFTER_V1 = ['action-guard', 'pr-triage', 'harness-eval', 'outputs-registry']
 
 // status per section: present (seen working) · partial (some of it) · absent · unknown (could not check)
 // evidence: what the answer rests on. self-report is shown apart and never counted as present.
@@ -25,6 +27,10 @@ const CHECKS = {
   'admin-session': 'Can protected files be changed only after an unlock step the owner performs (a PIN, a signed grant)? present: the unlock mechanism exists on disk. absent: none.',
   'versioning': 'Are ~/.claude skills, hooks and settings snapshotted into a local git repo? present: a repo whose last commit is within 14 days. partial: older. absent: none.',
   'inventory': 'Is there one machine-readable list of every system in the setup, with a check that every hook and skill belongs to one entry? present: list and check. partial: list only.',
+  'action-guard': 'Is there a PreToolUse hook in front of connector (mcp__) tools, with a policy of deny / ask / allow per tool? present: hook and policy file. partial: permission rules in settings only, no hook.',
+  'pr-triage': 'Is there a scheduled task that reports open pull requests across your repos? present: the task and a report from one of its runs. partial: the task exists but has never produced a report.',
+  'harness-eval': 'Is there a script that scores the setup from your own session records and keeps a dated history of the scores? present: script and at least one history row. partial: a score with no history.',
+  'outputs-registry': 'Is there a registry of your public pages with a check that each page carries its expected links? present: registry and check. partial: registry only.',
   'never-read': 'Is there a list of files the agent must never read, enforced by a hook? present: list and hook. partial: list only.',
   'quality-gate': 'Is a Stop hook configured that runs checks (tests, lint, types) on changed code? present: registered and its script exists. absent: none.',
   'size-gate': 'Does any hook report file-size or structure limits on changed code? present: registered. absent: none.',
@@ -82,7 +88,7 @@ function schema(sectionIds) {
       factory: obj({ agent: { enum: AGENTS }, model_family: { enum: FAMILIES }, os: { enum: OSES } }),
       dimensions: obj(Object.fromEntries(DIMENSIONS.map(d => [d.id, obj({ strategy: { enum: [...d.enum, 'unknown'] }, evidence: { enum: EVIDENCE } })]))),
       layers: obj(Object.fromEntries(LAYERS.map(l => [l, obj({ present: { type: 'boolean' }, kb: int(0, 1000) })]))),
-      sections: obj(Object.fromEntries(sectionIds.map(id => [id, obj({ status: { enum: STATUS }, evidence: { enum: EVIDENCE } })]))),
+      sections: obj(Object.fromEntries(sectionIds.map(id => [id, obj({ status: { enum: STATUS }, evidence: { enum: EVIDENCE } })])), sectionIds.filter(id => !ADDED_AFTER_V1.includes(id))),
       counts: obj(Object.fromEntries(COUNTS.map(c => [c, int(0, 100000)]))),
       outcomes: { oneOf: [{ type: 'null' }, obj({
         days: int(1, 366), sessions: int(0), completion: ratio, outcome_rate: ratio,
@@ -166,4 +172,4 @@ function prompt(sections, opts = {}) {
   return L.join('\n') + '\n'
 }
 
-module.exports = { PROMPT_VERSION, SCHEMA_ID, STATUS, EVIDENCE, CHECKS, DIMENSIONS, LAYERS, COUNTS, schema, validate, prompt, skeleton }
+module.exports = { PROMPT_VERSION, SCHEMA_ID, ADDED_AFTER_V1, STATUS, EVIDENCE, CHECKS, DIMENSIONS, LAYERS, COUNTS, schema, validate, prompt, skeleton }
